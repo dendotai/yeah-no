@@ -1,0 +1,28 @@
+{
+  "name": "yeah-no",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The short name of @den-ai/yeah-no: install @den-ai/yeah-no.",
+  "license": "MIT",
+  "author": "Den Kasyanov",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dendotai/yeah-no.git",
+    "directory": "mirror"
+  },
+  "homepage": "https://github.com/dendotai/yeah-no#readme",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@den-ai/yeah-no": "*"
+  }
+}

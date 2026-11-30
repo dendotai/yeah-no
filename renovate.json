@@ -1,0 +1,41 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":pinDevDependencies",
+    "helpers:pinGitHubActionDigests",
+    "group:all"
+  ],
+  "description": "config:recommended ignores every `tests/` folder, where the prompt tests live, so only node_modules stays ignored.",
+  "ignorePaths": ["**/node_modules/**"],
+  "dependencyDashboard": false,
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "packageRules": [
+    {
+      "description": "The `check` job runs the built package on Node 22, the floor `engines.node` promises.",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["node"],
+      "allowedVersions": "<23"
+    },
+    {
+      "description": "A fresh lock file moves every intermediate package inside its range and leaves package.json as it is. Renovate's own lockFileMaintenance never shares a PR with other updates, and `bun update` raises the floor of every range in package.json.",
+      "matchPackageNames": ["*"],
+      "postUpgradeTasks": {
+        "commands": ["rm bun.lock", "bun install --ignore-scripts"],
+        "installTools": { "bun": {} },
+        "executionMode": "branch"
+      }
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "semantic-release runs through bunx or npx, outside package.json, so every line that names its version is bumped here.",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/", "/^RELEASING\\.md$/"],
+      "matchStrings": ["\\bsemantic-release@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "semantic-release",
+      "datasourceTemplate": "npm"
+    }
+  ]
+}
