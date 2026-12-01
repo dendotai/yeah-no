@@ -57,11 +57,11 @@ for (const p of found)
     );
 
 const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n").filter(Boolean);
-// Renovate leaves a file with nothing to update out of its report, so such a file is not expected there.
+// Renovate leaves a file with nothing to update out of its report, so such a file is not expected there. A `*` range already takes every version.
 const hasDeps = (file) => {
   const pkg = JSON.parse(readFileSync(file, "utf8"));
-  return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some(
-    (k) => pkg[k],
+  return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some((k) =>
+    Object.values(pkg[k] ?? {}).some((range) => range !== "*"),
   );
 };
 const hasActionPins = (file) =>

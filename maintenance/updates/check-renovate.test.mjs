@@ -102,6 +102,7 @@ describe("check-renovate", () => {
     const tree = {
       ...files,
       "packages/empty/package.json": JSON.stringify({ name: "empty" }),
+      "packages/any/package.json": JSON.stringify({ name: "any", dependencies: { other: "*" } }),
       ".github/workflows/hello.yml":
         "jobs:\n  hello:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n",
     };
