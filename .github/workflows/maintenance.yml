@@ -1,4 +1,4 @@
-name: Maintenance
+name: maintenance
 
 # All lightweight repo-hygiene automation lives in this one workflow — one job per concern, each gated on its own trigger/condition — so hygiene doesn't fragment into a pile of tiny workflow files. To add an automation: add its event under `on:`, and a new job with an `if:` gate for that event.
 #
@@ -22,6 +22,7 @@ jobs:
   close-finished-tracking-parents:
     if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +46,7 @@ jobs:
     needs: close-finished-tracking-parents
     if: ${{ always() && (github.event_name == 'issues' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}

@@ -94,3 +94,12 @@ The tables are generated from the keyboard data of [Unicode CLDR](https://github
 ## Requirements
 
 Node 22 or later, or Bun. ESM only, with types. No dependencies.
+
+## Development
+
+- `bun test`: runs every test, the prompt tests in a pseudo-terminal included.
+- `bun run lint` and `bun run format`: check and fix formatting and lint rules with Biome.
+- `bun run typecheck`: type-checks `src`, `tests` and `scripts`.
+- `bun run build`: writes the published files to `dist/`.
+- `bun run generate-tables`: downloads the CLDR layout files and writes the tables again; `bun scripts/generate-tables.ts --check` fails when the tables differ from CLDR.
+- `bun install` runs `prepare`, which turns on the git hooks; the `githook:*` scripts are what the hooks run.

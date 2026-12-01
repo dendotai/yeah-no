@@ -13,16 +13,16 @@ jobs:
   # Commit prefixes set the release version (RELEASING.md), so each commit is checked on its way into dev. A dev → main release PR is not checked again: its commits passed here.
   commitlint:
     if: github.base_ref == 'dev'
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-26.04' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # commitlint walks the PR's commit range
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
 
@@ -32,7 +32,7 @@ jobs:
 
       - run: bunx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
 
-      # A squash merge writes the PR title as the commit on `dev`, with ` (#<number>)` after it (setup/github-merge-rules.json sets `PR_TITLE`), so the title is linted as that commit's subject.
+      # A squash merge writes the PR title as the commit on `dev`, with ` (#<number>)` after it (the repo setting `PR_TITLE`, which Stack's `setup/github-merge-rules.json` applied), so the title is linted as that commit's subject.
       - name: PR title
         if: success() || failure()
         run: bunx commitlint --verbose <<< "$PR_TITLE (#$PR_NUMBER)"
