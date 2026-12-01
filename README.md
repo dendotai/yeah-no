@@ -24,7 +24,7 @@ Apply these changes? (Y/n) y
 
 ## Which function to use
 
-- **`confirm`** asks a `y/n` question and owns stdin while it runs. Use it when nothing else in your CLI reads keys at that moment.
+- **`confirm`** asks a `y/n` question and owns its input stream (stdin by default) while it runs. Use it when nothing else in your CLI reads keys at that moment.
 - **`latinLetter`** maps one typed character to the Latin letter of its key. Use it when your interface already reads keys: Ink, a TUI framework, your own raw-mode loop, or letter shortcuts beyond `y/n`.
 
 In Ink:
@@ -61,16 +61,38 @@ process.stdin.on("data", (chunk) => {
 
 Prints the question with its choices and resolves to `true` or `false`.
 
-| Option    | Value                          | Effect                                                                                  |
-| --------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `default` | `true`, `false`, or left out   | Shows `(Y/n)`, `(y/N)` or `(y/n)`. `Enter` picks the default; with none, it asks again. |
-| `submit`  | `"key"` (default) or `"enter"` | `"key"` answers on one key. `"enter"` shows the letter and answers on `Enter`.          |
+| Option     | Value                             | Effect                                                                                  |
+| ---------- | --------------------------------- | --------------------------------------------------------------------------------------- |
+| `default`  | `true`, `false`, or left out      | Shows `(Y/n)`, `(y/N)` or `(y/n)`. `Enter` picks the default; with none, it asks again. |
+| `submit`   | `"key"` (default) or `"enter"`    | `"key"` answers on one key. `"enter"` shows the letter and answers on `Enter`.          |
+| `input`    | a readable stream                 | The stream the answer is read from. Default: `process.stdin`.                           |
+| `output`   | a writable stream                 | The stream the question is printed to. Default: `process.stdout`.                       |
+| `brackets` | `"round"` (default) or `"square"` | `"square"` shows `[Y/n]`, `[y/N]` or `[y/n]`.                                           |
 
 - The `Y` and `N` keys answer on every layout in the tables: `н` and `т` on Russian, `υ` and `ν` on Greek.
 - `submit: "enter"` is for a prompt before a step a stray key must not start. A second `y` or `n` replaces the letter, and `Backspace` clears it.
 - Any other key prints `Press y or n.` and asks again. A letter of a layout outside the tables prints `Press y or n. A non-Latin layout types another letter, so switch to a Latin layout.`
 - `Ctrl-C` puts the terminal back into normal mode and sends `SIGINT` to the process, so your own `SIGINT` handlers run. With none, the process ends as `Ctrl-C` always ends it.
-- When stdin is not a terminal (a pipe, CI), `confirm` reads a line. `y`, `yes`, `n` or `no` answers, typed on any layout in the tables, and an empty line picks the default. Input that ends with no answer gives the default, or rejects when there is none.
+- When `input` is not a terminal (a pipe, CI), `confirm` reads a line. `y`, `yes`, `n` or `no` answers, typed on any layout in the tables, and an empty line picks the default. Input that ends with no answer gives the default, or rejects when there is none.
+
+A CLI that reads data from stdin asks on the terminal opened apart:
+
+```ts
+import { openSync } from "node:fs";
+import { text } from "node:stream/consumers";
+import { ReadStream } from "node:tty";
+import { confirm } from "@den-ai/yeah-no";
+
+const files = (await text(process.stdin)).split("\n").filter(Boolean);
+const tty = new ReadStream(openSync("/dev/tty", "r")); // macOS and Linux
+const remove = await confirm(`Delete ${files.length} files?`, {
+  input: tty,
+  output: process.stderr,
+});
+tty.destroy();
+```
+
+On Bun the process does not exit after `tty.destroy()`, because of a Bun bug ([oven-sh/bun#47964](https://github.com/oven-sh/bun/issues/47964)); Node exits.
 
 ## `latinLetter(char)`
 
