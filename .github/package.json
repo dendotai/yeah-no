@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "devDependencies": {
+    "renovate": "44.258.1",
+    "semantic-release": "26.0.1"
+  }
+}
