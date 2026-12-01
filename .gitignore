@@ -1,5 +1,10 @@
 # dependencies
 node_modules/
+.tools/
+
+# bun
+bun.lockb
+.bun/
 
 # build outputs
 dist/
@@ -8,6 +13,8 @@ dist/
 # misc
 .DS_Store
 *.log
+.vscode/*
+!.vscode/settings.json
 coverage/
 *.tsbuildinfo
 
