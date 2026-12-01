@@ -93,6 +93,8 @@ function readKeys(
         if (key === CTRL_C) {
           stop();
           output.write("\n");
+          // Node runs a SIGINT listener on a later turn of its event loop, and with input paused nothing keeps the loop alive, so the timer holds it open for the listener. With no listener, the signal ends the process at once.
+          setTimeout(() => {}, 1000);
           process.kill(process.pid, "SIGINT");
           return;
         }
