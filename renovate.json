@@ -23,7 +23,6 @@
       "matchPackageNames": ["*"],
       "postUpgradeTasks": {
         "commands": ["rm bun.lock", "bun install --ignore-scripts"],
-        "installTools": { "bun": {} },
         "executionMode": "branch"
       }
     }
