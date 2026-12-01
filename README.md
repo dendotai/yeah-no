@@ -4,6 +4,8 @@ A `y/n` prompt for Node and Bun CLIs that answers on any keyboard layout, and th
 
 On a Russian layout the `Y` key types `н`, and a terminal sends only that letter, never the key. A prompt that waits for `y` ignores the user who pressed `Y`. yeah-no maps `н` back to `y` from tables of real layout data, with no native module and no install script.
 
+The lookup covers all 26 letter keys, not only `Y` and `N`, so letter shortcuts work on these layouts too: `й` is `q` and `в` is `d` on Russian. The `y/n` prompt is its first use.
+
 ```bash
 bun add @den-ai/yeah-no
 ```
@@ -85,11 +87,11 @@ A key that types punctuation on a layout (`Q` types `;` on Greek) has no letter 
 
 ## Layouts
 
-The default layout of Arabic, Armenian, Belarusian, Georgian, Greek, Hebrew, Russian and Ukrainian, on macOS and on Windows. Linux uses the Windows tables.
+The default layout of Arabic, Armenian, Belarusian, Georgian, Greek, Hebrew, Russian and Ukrainian, on macOS, Windows and Linux.
 
-Arabic and Armenian put other letters on the `Y` and `N` keys on macOS than on Windows; see [ADR 0001](docs/adr/0001-tables-from-cldr-one-per-platform.md).
+Arabic and Armenian put other letters on the `Y` and `N` keys on macOS than on Windows and Linux; see [ADR 0001](docs/adr/0001-tables-from-cldr-one-per-platform.md).
 
-The tables are generated from the keyboard data of [Unicode CLDR](https://github.com/unicode-org/cldr/tree/release-43/keyboards), one per platform, picked by `process.platform`. No letter is typed by hand. A letter that two layouts of one platform put on different keys is left out, because the letter alone cannot tell which layout typed it, so that key asks to switch the layout and never answers wrong. [docs/limitations.md](docs/limitations.md) lists what the tables do not cover.
+The tables are generated from the keyboard data of [Unicode CLDR](https://github.com/unicode-org/cldr/tree/release-43/keyboards) for macOS and Windows and of [xkeyboard-config](https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config) for Linux, one per platform, picked by `process.platform`. No letter is typed by hand. A letter that two layouts of one platform put on different keys is left out, because the letter alone cannot tell which layout typed it, so that key asks to switch the layout and never answers wrong. [docs/limitations.md](docs/limitations.md) lists what the tables do not cover.
 
 ## Requirements
 
