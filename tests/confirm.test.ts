@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { PassThrough } from "node:stream";
 import type { ConfirmOptions } from "../src/confirm.js";
-import { PRESS_Y_OR_N, SWITCH_LAYOUT } from "../src/confirm.js";
+import { confirm, PRESS_Y_OR_N, SWITCH_LAYOUT } from "../src/confirm.js";
 
 const ASK = new URL("./fixtures/ask.ts", import.meta.url).pathname;
 
@@ -190,5 +191,70 @@ describe("stdin is not a terminal", () => {
     const none = await throughPipe({}, "");
     expect(none.output).toContain("stdin ended before a y or n answer");
     expect(none.exitCode).not.toBe(0);
+  });
+});
+
+describe("input and output streams", () => {
+  function streams(isTTY: boolean) {
+    const input = Object.assign(new PassThrough(), isTTY ? { isTTY: true } : {});
+    const output = new PassThrough();
+    let printed = "";
+    output.on("data", (chunk) => {
+      printed += chunk.toString();
+    });
+    return { input, output, printed: () => printed };
+  }
+
+  async function untilPrinted(printed: () => string, text: string): Promise<void> {
+    await until(() => printed().includes(text), JSON.stringify(text));
+  }
+
+  test("a terminal stream reads one key, and process.stdin and process.stdout stay untouched", async () => {
+    const { input, output, printed } = streams(true);
+    const stdoutWrite = spyOn(process.stdout, "write");
+    const stdinData = process.stdin.listenerCount("data");
+    const stdinFlowing = process.stdin.readableFlowing;
+    try {
+      const answer = confirm("Apply these changes?", { input, output });
+      await untilPrinted(printed, "Apply these changes? (y/n) ");
+      expect(process.stdin.listenerCount("data")).toBe(stdinData);
+      expect(process.stdin.readableFlowing).toBe(stdinFlowing);
+      input.write("н");
+      expect(await answer).toBe(true);
+      expect(printed()).toBe("Apply these changes? (y/n) y\n");
+      expect(stdoutWrite).not.toHaveBeenCalled();
+    } finally {
+      stdoutWrite.mockRestore();
+    }
+  });
+
+  test("a stream that is not a terminal reads a line", async () => {
+    const { input, output, printed } = streams(false);
+    const answer = confirm("Apply these changes?", { input, output });
+    await untilPrinted(printed, "Apply these changes? (y/n) ");
+    input.write("тщ\n");
+    expect(await answer).toBe(false);
+  });
+
+  test('brackets: "square" shows the choices in square brackets', async () => {
+    const shown: string[] = [];
+    for (const value of [true, false, undefined]) {
+      const { input, output, printed } = streams(false);
+      const answer = confirm("Apply these changes?", {
+        input,
+        output,
+        brackets: "square",
+        default: value,
+      });
+      await untilPrinted(printed, "? ");
+      shown.push(printed());
+      input.end("y\n");
+      await answer;
+    }
+    expect(shown).toEqual([
+      "Apply these changes? [Y/n] ",
+      "Apply these changes? [y/N] ",
+      "Apply these changes? [y/n] ",
+    ]);
   });
 });
