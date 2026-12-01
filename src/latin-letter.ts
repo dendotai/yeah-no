@@ -2,9 +2,10 @@ import { tables } from "./tables.generated.js";
 
 export type TablePlatform = keyof typeof tables;
 
-// Windows and Linux share the Windows layouts: Linux default layouts put the same letters on the letter keys (ADR 0001).
+// Each platform has its own table (ADR 0001); another Unix uses Linux's, because it takes its layouts from xkeyboard-config too.
 export function tablePlatform(platform: string = process.platform): TablePlatform {
-  return platform === "darwin" ? "darwin" : "win32";
+  if (platform === "darwin" || platform === "win32") return platform;
+  return "linux";
 }
 
 export function latinLetterOn(char: string, platform: TablePlatform): string | undefined {

@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { latinLetterOn, tablePlatform } from "../src/latin-letter.js";
 import layouts from "./fixtures/layouts.generated.json";
 
-type Layout = { file: string; platform: "darwin" | "win32"; keys: Record<string, string[]> };
+type Layout = {
+  file: string;
+  platform: "darwin" | "win32" | "linux";
+  keys: Record<string, string[]>;
+};
 
 // A letter on two keys of one platform's layouts is left out of that platform's table (ADR 0001).
 function letterOnTwoKeys(char: string, platform: Layout["platform"]): boolean {
@@ -45,6 +49,12 @@ describe("the Y and N keys answer on every layout", () => {
     ["Arabic", "win32", "غ", "ى"],
     ["Armenian", "darwin", "յ", "ն"],
     ["Armenian", "win32", "ո", "լ"],
+    ["Russian, Ukrainian, Belarusian", "linux", "н", "т"],
+    ["Georgian", "linux", "ყ", "ნ"],
+    ["Greek", "linux", "υ", "ν"],
+    ["Hebrew", "linux", "ט", "מ"],
+    ["Arabic", "linux", "غ", "ى"],
+    ["Armenian", "linux", "ո", "լ"],
   ];
   for (const [name, platform, y, n] of yAndN) {
     test(`${name} on ${platform}`, () => {
@@ -69,10 +79,13 @@ describe("characters outside the table", () => {
   });
 });
 
-test("Linux uses the Windows table", () => {
-  expect([tablePlatform("darwin"), tablePlatform("win32"), tablePlatform("linux")]).toEqual([
-    "darwin",
-    "win32",
-    "win32",
-  ]);
+test("each platform has its own table, and another Unix uses Linux's", () => {
+  expect(
+    ["darwin", "win32", "linux", "freebsd"].map((platform) => tablePlatform(platform)),
+  ).toEqual(["darwin", "win32", "linux", "linux"]);
+});
+
+// Greek on Linux types Σ with Shift on both W and S, so Σ is left out; the Windows table alone put it on S.
+test("Σ on Linux is not read as s", () => {
+  expect(latinLetterOn("Σ", tablePlatform("linux"))).toBeUndefined();
 });
