@@ -1,4 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import type { ConfirmOptions } from "../src/confirm.js";
 import { confirm, PRESS_Y_OR_N, SWITCH_LAYOUT } from "../src/confirm.js";
@@ -15,15 +18,24 @@ async function until(check: () => boolean, what: string, timeoutMs = 5000): Prom
   }
 }
 
+// The prompt fixture bundled for Node, which runs a signal listener only on a later turn of its event loop.
+async function askForNode(): Promise<string> {
+  const outdir = mkdtempSync(join(tmpdir(), "yeah-no-"));
+  const built = await Bun.build({ entrypoints: [ASK], target: "node", outdir });
+  if (!built.success) throw new Error(built.logs.join("\n"));
+  return join(outdir, "ask.js");
+}
+
 // Runs the prompt in a pseudo-terminal, as a person at a terminal meets it, and types each key on its own.
 async function inTerminal(
   options: ConfirmOptions,
   keys: string[],
   env: Record<string, string> = {},
+  command = ["bun", ASK],
 ): Promise<Run> {
   let output = "";
   const decoder = new TextDecoder();
-  const proc = Bun.spawn(["bun", ASK, JSON.stringify(options)], {
+  const proc = Bun.spawn([...command, JSON.stringify(options)], {
     env: { ...process.env, ...env },
     terminal: {
       cols: 200,
@@ -153,6 +165,15 @@ describe("Ctrl-C", () => {
 
   test("the CLI's own SIGINT handler runs", async () => {
     const run = await inTerminal({}, ["\x03"], { HANDLE_SIGINT: "1" });
+    expect(run.output).toContain("HANDLER RAN");
+    expect(run.exitCode).toBe(7);
+  });
+
+  test("the CLI's own SIGINT handler runs under Node", async () => {
+    const run = await inTerminal({}, ["\x03"], { HANDLE_SIGINT: "1" }, [
+      "node",
+      await askForNode(),
+    ]);
     expect(run.output).toContain("HANDLER RAN");
     expect(run.exitCode).toBe(7);
   });
