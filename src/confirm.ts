@@ -128,8 +128,9 @@ function readKeys(
       }
     };
 
-    output.write(prompt);
+    // Raw mode first: the terminal echoes a key typed between the two calls, and `onData` writes it again
     input.setRawMode?.(true);
+    output.write(prompt);
     input.resume();
     input.on("data", onData);
   });
