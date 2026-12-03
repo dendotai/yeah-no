@@ -249,6 +249,18 @@ describe("input and output streams", () => {
     }
   });
 
+  test("raw mode is on before the prompt shows, so the terminal echoes no key typed after it", async () => {
+    const { input, output, printed } = streams(true);
+    const steps: string[] = [];
+    Object.assign(input, { setRawMode: (mode: boolean) => steps.push(`raw ${mode}`) });
+    output.on("data", () => steps.push("print"));
+    const answer = confirm("Apply these changes?", { input, output });
+    await untilPrinted(printed, "Apply these changes? (y/n) ");
+    input.write("y");
+    await answer;
+    expect(steps.slice(0, 2)).toEqual(["raw true", "print"]);
+  });
+
   test("a stream that is not a terminal reads a line", async () => {
     const { input, output, printed } = streams(false);
     const answer = confirm("Apply these changes?", { input, output });
