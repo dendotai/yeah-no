@@ -87,7 +87,7 @@ A security advisory for a pinned version reaches the project as an update PR or 
 These pins are left out of the snapshot, because GitHub keeps no advisories for them:
 
 - **Runner images (`ubuntu-26.04`) and the tools on them:** no advisory database lists a runner image.
-- **Node (`.node-version`, `devEngines.runtime` in `package.json`, `node-version` in the workflows):** Node publishes its security releases on nodejs.org, in no GitHub ecosystem.
+- **Node (`.node-version`, `node-version` in the workflows):** Node publishes its security releases on nodejs.org, in no GitHub ecosystem.
 - **A pin with no version of its own:** `node-version-file` goes in where its version is.
 
 ## Advisory lists read weekly
