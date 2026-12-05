@@ -29,19 +29,38 @@
       "main"
     ],
     "preset": "conventionalcommits",
-    "plugins": [
-      [
-        "@semantic-release/commit-analyzer",
+    "presetConfig": {
+      "types": [
         {
-          "releaseRules": [
-            {
-              "type": "docs",
-              "scope": "readme",
-              "release": "patch"
-            }
-          ]
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Bug Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance Improvements"
+        },
+        {
+          "type": "revert",
+          "section": "Reverts"
+        },
+        {
+          "type": "docs",
+          "section": "Documentation"
         }
-      ],
+      ]
+    },
+    "releaseRules": [
+      {
+        "type": "docs",
+        "release": "patch"
+      }
+    ],
+    "plugins": [
+      "@semantic-release/commit-analyzer",
       "@semantic-release/release-notes-generator",
       "@semantic-release/npm",
       [
@@ -55,13 +74,6 @@
   },
   "engines": {
     "node": ">=22"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "26.14.0",
-      "onFail": "warn"
-    }
   },
   "exports": {
     ".": {
