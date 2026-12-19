@@ -1,7 +1,7 @@
 # Releases @den-ai/yeah-no from main. semantic-release computes the version from the commits since the last release tag (fix -> patch, feat -> minor, a `!` after the type or a BREAKING CHANGE footer -> major), pushes the tag, writes GitHub release notes, and publishes to npm — or exits without releasing when nothing releasable landed.
 # package.json stays at 0.0.0 on purpose: the real version lives in git tags and on npm, so no release commits ever land on main.
 # Auth is trusted publishing (OIDC): npmjs.com trusts this exact workflow file in this repo, so no token or secret exists anywhere. Provenance is automatic.
-# The publish job waits for ci.yml, run here as the gate: a push to main can carry commits no green PR run judged. One workflow holds the checks, so the gate cannot miss a CI step.
+# The publish job waits for the gate `checks`, which runs no check again: it reads every check that ran on the release PR's head and passes only when all of them passed (scripts/wait-for-release-checks.sh).
 name: Publish
 
 on:
@@ -19,11 +19,22 @@ permissions:
   pull-requests: write # the retitle step edits the merged PR's title
 
 jobs:
-  check:
-    uses: ./.github/workflows/ci.yml
+  checks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the merge commit and both its parents
+      - run: scripts/wait-for-release-checks.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   publish:
-    needs: check
+    needs: checks
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:

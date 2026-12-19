@@ -12,7 +12,7 @@
 4. Read the docs against it: `README.md`, `description` in `package.json`, and every file in `docs/` except `docs/adr/`. Check them against the commits in `## What's Changed` and against the version the PR's `semantic-release-dry-run` job logs (`The next release version is 1.2.0`). Push each fix to `dev`, where it joins the PR, then mark it ready. The README on npm changes only with a publish, and npm shows a Mermaid block as its source text, so the README holds none.
 5. Merge that PR **with a merge commit — never squash**. The commit prefixes are the version input; a squash would replace them with the PR title and release nothing.
 6. The push to `main` runs `.github/workflows/publish.yml`:
-   - the full CI gate again (typecheck, lint, tests, the tables against CLDR, the packed package under plain Node);
+   - the gate `checks` (`scripts/wait-for-release-checks.sh`) runs no check again: it reads every check run on the release PR's head commit, waits up to 25 minutes for one that still runs, and stops the release on any that did not pass;
    - semantic-release computes the version from the commits since the last tag, by the table below;
    - npm publish via trusted publishing (OIDC — no tokens exist anywhere), with provenance; `prepack` builds `dist/` so the package runs under plain Node;
    - the `vX.Y.Z` tag is pushed and the GitHub release notes are written;
