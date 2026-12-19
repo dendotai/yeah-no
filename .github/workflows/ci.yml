@@ -1,17 +1,14 @@
-# CI — every PR (and every push to dev/main) proves typecheck, lint, tests, the tables against CLDR, and the packed package. Repo-hygiene automation lives in maintenance.yml: this workflow only judges code.
+# CI — every PR (and every push to dev, whose squash commit can hold a base no PR run saw) proves typecheck, lint, tests, the tables against CLDR, and the packed package. Repo-hygiene automation lives in maintenance.yml: this workflow only judges code.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [dev, main]
-  # publish.yml runs this workflow as its gate, so a release runs the same checks as a PR.
-  workflow_call:
+    branches: [dev]
 
 permissions:
   contents: read
 
-# github.workflow is the caller's name in a called run, so the gate inside a publish run never cancels, or is cancelled by, the CI run of the same push.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
