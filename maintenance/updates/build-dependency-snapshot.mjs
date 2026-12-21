@@ -13,7 +13,7 @@ import { fail, isRequirement, readPackageFiles } from "./renovate-report.mjs";
 // GitHub writes a scoped npm name with `%40` in its own package URLs.
 const npmUrl = (name, version) => `pkg:npm/${name.replace(/^@/, "%40")}@${version}`;
 
-// A pin GitHub keeps no advisories for gets no package URL; its reason is in maintenance/updates/README.md, "Version pins with no advisory source". A pin with no version of its own (`node-version-file`, the wrangler the action takes from bun.lock) is sent where its version is, and a workspace package is the repo's own code.
+// A pin GitHub keeps no advisories for gets no package URL; its reason is in maintenance/updates/README.md, "Version pins with no advisory source". A pin with no version of its own (`node-version-file`) is sent where its version is, and a workspace package is the repo's own code.
 const leftOut = ({ manager, packageFile, dep }) =>
   (!dep.currentValue && dep.skipReason === "unspecified-version") ||
   dep.currentValue?.startsWith("workspace:") ||

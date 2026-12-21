@@ -3,3 +3,20 @@
 Where and when each change is checked: before a commit or a push (git hooks) and in CI. Each folder here holds one of them and has its own `README.md`.
 
 A check about one subject lives in the folder of that subject: the Renovate pin check is `maintenance/updates/check-renovate.mjs`, and CI only calls it. A new file that decides where or when checks run goes into the folder of its part here, or into a new folder beside them.
+
+## Where each check runs
+
+This table is the one map of every check and the moment it runs. A PR that adds a check or moves one changes its row here.
+
+During the work, Claude runs the new tests and the tests the change can reach; no tool enforces it. After that, each check runs at the earliest moment its time allows: a git hook takes a check that runs in seconds, and CI takes the others.
+
+| Check                                              | Git hook     | PR into `dev` | After the merge to `dev` | PR into `main` | Set in                                                       |
+| -------------------------------------------------- | ------------ | ------------- | ------------------------ | -------------- | ------------------------------------------------------------ |
+| `commitlint`                                       | `commit-msg` | yes           | —                        | —              | `.githooks/commit-msg`, `.github/workflows/commits.yml`      |
+| `lint`                                             | `pre-commit` | yes           | yes                      | yes            | `.githooks/pre-commit`, `.github/workflows/ci.yml` (`check`) |
+| `typecheck`, tests                                 | `pre-push`   | yes           | yes                      | yes            | `.githooks/pre-push`, `ci.yml` (`check`)                     |
+| The tables match CLDR, the packed package installs | —            | yes           | yes                      | yes            | `ci.yml` (`check`)                                           |
+| The semantic-release dry run                       | —            | yes           | —                        | yes            | `ci.yml` (`semantic-release-dry-run`)                        |
+| Version pins Renovate finds                        | —            | —             | yes                      | —              | `.github/workflows/dependency-submission.yml`                |
+
+A push to `main` runs none of them again: `publish.yml` reads the results on the release PR's head and publishes only when all passed (`RELEASING.md`).

@@ -47,10 +47,12 @@ jobs:
         run: .github/node_modules/.bin/renovate
         env:
           RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
+          # Renovate skips an empty value, so the PRs open with no assignee until the organization variable is set.
+          RENOVATE_ASSIGNEES: ${{ vars.WORKFLOW_DEFAULT_ASSIGNEE }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           # Commits through the GitHub API, which signs them as the app, so a branch rule that requires signed commits accepts them.
           RENOVATE_PLATFORM_COMMIT: enabled
           # "Re-run jobs" with "Enable debug logging" on the run's page gives Renovate's debug log too, which names a failed lock file update or post-upgrade command.
           LOG_LEVEL: ${{ runner.debug == '1' && 'debug' || 'info' }}
           # Renovate runs a `postUpgradeTasks` command from renovate.json only when a pattern here matches it; the patterns are not anchored on their own.
-          RENOVATE_ALLOWED_COMMANDS: '["^rm bun\\.lock$", "^bun install --ignore-scripts$"]'
+          RENOVATE_ALLOWED_COMMANDS: '["^bun maintenance/updates/update-intermediate-packages\\.mjs$"]'

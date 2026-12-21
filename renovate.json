@@ -11,6 +11,8 @@
   "dependencyDashboard": false,
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{controls}}}{{{changelogs}}}{{{configDescription}}}{{{footer}}}",
+  "minimumReleaseAge": "5 days",
   "packageRules": [
     {
       "description": "The `check` job runs the built package on Node 22, the floor `engines.node` promises.",
@@ -19,10 +21,10 @@
       "allowedVersions": "<23"
     },
     {
-      "description": "A fresh lock file moves every intermediate package inside its range and leaves package.json as it is. Renovate's own lockFileMaintenance never shares a PR with other updates, and `bun update` raises the floor of every range in package.json.",
+      "description": "Every package. The script moves each intermediate package in bun.lock and .github/bun.lock inside its range, because Renovate moves only the packages a package.json lists.",
       "matchPackageNames": ["*"],
       "postUpgradeTasks": {
-        "commands": ["rm bun.lock", "bun install --ignore-scripts"],
+        "commands": ["bun maintenance/updates/update-intermediate-packages.mjs"],
         "executionMode": "branch"
       }
     }

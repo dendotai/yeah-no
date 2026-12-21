@@ -6,7 +6,7 @@ Follow the conventions of the tools and libraries we use (Bun, TypeScript, Biome
 
 Architecture decisions with non-obvious rationale live in `docs/adr/` — decisions that look wrong/accidental but are deliberate, whose _why_ isn't visible in the code. When you notice such a decision being made or discussed — a deliberate choice likely to be re-questioned later whose rationale isn't in the code — **proactively prompt the user to record it as an ADR**; don't let it pass silently.
 
-A gap a change would leave goes to the user as a question: fix it now, open an issue, or accept it. Only an accepted one goes into `docs/limitations.md`, with the reason why it is accepted, because a gap written down with no issue is fixed by no one.
+A gap a change would leave goes to the user as a question: fix it now, open an issue, or accept it. For a gap only a rare case reaches (no ordinary use of the package leads to it), the question recommends accept, because a fix adds code to maintain for a case almost no one reaches. Only an accepted one goes into `docs/limitations.md`, with the reason why it is accepted, because a gap written down with no issue is fixed by no one.
 
 ## Comments
 
@@ -22,9 +22,15 @@ In a file in this repo, write each paragraph, list item, and comment point on on
 
 Fixture people are `Ada` / `ada@example.com` — reuse that identity wherever a test needs a named user.
 
+A test run uses parallelism: first where it costs nothing (a flag, a config option, such as `--parallel` on `bun test` in the `test` script), then through changes in order of increasing cost. A costlier change wins over a free one when it helps more in the long run, for example tests that own their state, so any runner can split them.
+
 ## Commands
 
 Document every `package.json` script in the nearest README: one concise line on what it does plus an example invocation (show both the with-args and no-args forms when both exist). Keep it short. Don't comment `package.json` itself — it's strict JSON.
+
+A program a `package.json` script runs is a devDependency of the project, never a global install, because a global one runs whatever version the machine has.
+
+A script stays only where no agent is there to run its step: a CI job, a scheduled workflow (Renovate's `postUpgradeTasks` included), a git hook, or a `package.json` lifecycle script (`prepare`) starts it. A step an agent runs in a chat, a `package.json` script it types included, is a line in the nearest README, run with commands that already exist, because a script costs upkeep, breaks on a case it never foresaw, and leads a later chat to follow the script and forget the step's goal. A script only an agent runs stays when the owner said yes to a failure the README line cannot prevent, and its README line says `Script, because <failure>`; a new one is that question to the owner before its first line.
 
 ## Version pins
 
@@ -36,7 +42,7 @@ Feature branches merge into `dev` via PR. `main` follows `dev`; keep them close.
 
 ## Releases
 
-The full process lives in `RELEASING.md`. Agent essentials: commit prefixes decide the published version (`fix:` → patch, `feat:` → minor, `BREAKING CHANGE:` footer or `!` → major; other prefixes release nothing). A release PR (`dev` → `main`) is titled `Release TBD` with a `## What's Changed` commit list; the publish run retitles it to the released version. Merge release PRs with a merge commit, never squash. `package.json` stays at `0.0.0` — never bump it by hand and never push a `v*` tag by hand. `mirror/` is the unscoped `yeah-no` package, published once and never again.
+The full process lives in `RELEASING.md`. Agent essentials: commit prefixes decide the published version (`fix:` and `perf:` → patch, `feat:` → minor, `BREAKING CHANGE:` footer or `!` → major; other prefixes, `docs:` included, release nothing). A release PR (`dev` → `main`) is titled `Release TBD` with a `## What's Changed` commit list; the publish run retitles it to the released version. Merge release PRs with a merge commit, never squash. `package.json` stays at `0.0.0` — never bump it by hand and never push a `v*` tag by hand. `mirror/` is the unscoped `yeah-no` package, published once and never again.
 
 ## Tables
 
@@ -44,7 +50,7 @@ The full process lives in `RELEASING.md`. Agent essentials: commit prefixes deci
 
 ## Git hooks
 
-`checks/githooks/README.md` holds the hook rules. Never pass `--no-verify`: fix what the hook reports.
+`checks/githooks/README.md` holds the hook rules, and the table "Where each check runs" in `checks/README.md` says which check runs at which moment. Never pass `--no-verify`: fix what the hook reports.
 
 ## Agent skills
 
@@ -54,7 +60,7 @@ Issues live in this repo's GitHub Issues (via the `gh` CLI). See `docs/agents/is
 
 ### Triage labels
 
-Default five-role vocabulary, plus `tracking`, `in-progress`, and priority labels `p0`–`p3`. See `docs/agents/triage-labels.md`.
+Default five-role vocabulary, plus `tracking`, `in-progress`, `stack`, and priority labels `p0`–`p3`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

@@ -13,8 +13,9 @@ Each update PR runs every check in `.github/workflows/ci.yml` on the new version
 - Every dev dependency stays at an exact version (`:pinDevDependencies`), so what runs is what the PR tested.
 - Every `uses:` keeps its full commit SHA, and Renovate updates the SHA and the `# vX.Y.Z` comment together.
 - Every update, majors included, arrives in one PR a week (`group:all`), so a week's updates take one check run and one merge. Separate PRs all change `package.json` and `bun.lock`, so the merge of one puts the others in conflict, and each PR after the first runs its checks two times. A major that needs a code change holds back the other updates until its fix is in the PR ("An update PR with hand commits" below).
+- Renovate proposes a version only once it is 5 days old (`minimumReleaseAge`), so malware scanners get time to flag a bad release and npm's 72-hour unpublish window has closed. A `[SECURITY]` update skips the wait, because Renovate's `vulnerabilityAlerts` defaults set `minimumReleaseAge` to null.
 - Renovate keeps no Dependency Dashboard issue (`dependencyDashboard` off).
-- Every update PR deletes `bun.lock` and runs `bun install --ignore-scripts`, so every package inside its range moves too. Renovate runs only the commands that `RENOVATE_ALLOWED_COMMANDS` in `.github/workflows/renovate.yml` matches, so a new task command adds its pattern there.
+- Intermediate packages: every update PR runs `maintenance/updates/update-intermediate-packages.mjs`, which deletes `bun.lock` and `.github/bun.lock` and resolves each again with `bun install --ignore-scripts`, so every intermediate package (one no `package.json` lists) moves to the newest version its parents' ranges allow, and each `package.json` stays as it is. Renovate moves only the packages a `package.json` lists, so without it a security fix for an intermediate package never arrives, and its Dependabot alert stays open. An intermediate package waits as long as `minimumReleaseAge` (bun's `--minimum-release-age`); a listed package skips bun's wait, because Renovate already applied it, and a package a listed parent needs in a younger version gets in too, because bun otherwise fails the install. Renovate's `lockFileMaintenance` does the same in a PR of its own, which `group:all` cannot hold. A fix that only an intermediate package needs arrives at once with **Run workflow**, without the wait for Monday. Renovate runs only the commands that `RENOVATE_ALLOWED_COMMANDS` in `.github/workflows/renovate.yml` matches, so a new task command adds its pattern there.
 - The CI tools (`renovate`, `semantic-release`) run only in workflows, so they sit in `.github/package.json` with their own `.github/bun.lock`, outside the root package: each job that runs one runs `bun install --frozen-lockfile --cwd .github` and the tool from `.github/node_modules/.bin`. The lockfile fixes every package the tools run and sends them to the dependency graph ("Security advisories" below), and Renovate's `bun` manager bumps them with no rule of its own. `commitlint` stays in the root `package.json`, because the `commit-msg` hook runs it, and so does `conventional-changelog-conventionalcommits`, the release config's preset, which semantic-release loads from the repo's `node_modules`. The `semantic-release-dry-run` job in `ci.yml` runs the new `semantic-release` with `--dry-run` on each PR, so a version that cannot load the release config fails its update PR, not the next release.
 
 ## The weekly PR across runs
@@ -50,6 +51,10 @@ op read "op://<vault>/<item>/renovate/private-key" | gh secret set RENOVATE_PRIV
 ```
 
 The commands use the 1Password CLI as the example; any secret manager with a CLI works the same way.
+
+## Assignee of the issues and PRs workflows open
+
+The update PRs, the version pin PR, and the issues of `dependency-submission.yml` are assigned to the login in the organization variable `WORKFLOW_DEFAULT_ASSIGNEE`; with no value, each opens with no assignee.
 
 ## Declining an update
 
