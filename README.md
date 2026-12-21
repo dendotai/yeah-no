@@ -121,7 +121,7 @@ Node 22 or later, or Bun. ESM only, with types. No dependencies.
 
 ## Development
 
-- `bun test`: runs every test, the prompt tests in a pseudo-terminal included.
+- `bun run test`: runs every test in parallel worker processes, the prompt tests in a pseudo-terminal included; `bun test tests/confirm.test.ts` runs one file.
 - `bun run lint` and `bun run format`: check and fix formatting and lint rules with Biome.
 - `bun run typecheck`: type-checks `src`, `tests` and `scripts`.
 - `bun run build`: writes the published files to `dist/`.

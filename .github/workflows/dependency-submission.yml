@@ -89,6 +89,7 @@ jobs:
         if: github.event_name != 'push' && !cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
+          WORKFLOW_DEFAULT_ASSIGNEE: ${{ vars.WORKFLOW_DEFAULT_ASSIGNEE }}
         run: bun maintenance/updates/check-advisory-lists.mjs renovate-report/report.json
 
       - name: Create the app token
@@ -105,6 +106,7 @@ jobs:
         if: hashFiles('renovate-report/unlisted-pins.json') != '' && !cancelled()
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          WORKFLOW_DEFAULT_ASSIGNEE: ${{ vars.WORKFLOW_DEFAULT_ASSIGNEE }}
         run: bun maintenance/updates/open-pins-pr.mjs renovate-report/unlisted-pins.json
 
       - name: Report a missed version pin
@@ -113,6 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TITLE: Renovate missed an expected version pin
           PR_OUTCOME: ${{ steps.add-missing-pins.outcome }}
+          WORKFLOW_DEFAULT_ASSIGNEE: ${{ vars.WORKFLOW_DEFAULT_ASSIGNEE }}
         run: |
           if [ "$PR_OUTCOME" = failure ]; then
             echo "Opening the PR for the pins the list lacks failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> renovate-report/check-renovate.txt
@@ -121,6 +124,6 @@ jobs:
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --body-file renovate-report/check-renovate.txt
           else
-            gh issue create --title "$TITLE" --label needs-human --body-file renovate-report/check-renovate.txt
+            gh issue create --title "$TITLE" --label needs-human ${WORKFLOW_DEFAULT_ASSIGNEE:+--assignee "$WORKFLOW_DEFAULT_ASSIGNEE"} --body-file renovate-report/check-renovate.txt
           fi
           exit 1

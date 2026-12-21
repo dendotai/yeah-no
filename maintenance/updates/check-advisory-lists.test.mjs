@@ -54,6 +54,7 @@ function run({
   version = "1.4.3",
   lists = [{ depName: "bun", repo: "oven-sh/bun", source: "github" }],
   existing = [],
+  assignee = "",
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "check-advisory-lists-test-"));
   mkdirSync(join(dir, "maintenance/updates"), { recursive: true });
@@ -70,7 +71,12 @@ function run({
   const result = spawnSync("bun", ["maintenance/updates/check-advisory-lists.mjs", "report.json"], {
     cwd: dir,
     encoding: "utf8",
-    env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}`, FAKE_GH_DIR: dir },
+    env: {
+      ...process.env,
+      PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+      FAKE_GH_DIR: dir,
+      WORKFLOW_DEFAULT_ASSIGNEE: assignee,
+    },
   });
   const calls = readFileSync(join(dir, "calls.log"), "utf8").split("\n").filter(Boolean);
   rmSync(dir, { recursive: true });
@@ -91,6 +97,16 @@ describe("check-advisory-lists", () => {
     expect(opened[0]).toContain("Pinned: 1.4.3 in `package.json`");
     expect(opened[1]).toContain("GHSA-bbbb-bbbb-bbbb");
     expect(opened[1]).toContain("--label p0");
+  });
+
+  test("assigns each issue it opens to the login in WORKFLOW_DEFAULT_ASSIGNEE", () => {
+    const opened = creates(run({ assignee: "ada" }).calls);
+    expect(opened).toHaveLength(2);
+    for (const call of opened) expect(call).toContain("--assignee ada");
+  });
+
+  test("opens each issue with no assignee when the variable is empty", () => {
+    for (const call of creates(run().calls)) expect(call).not.toContain("--assignee");
   });
 
   test("opens nothing for a version past every advisory", () => {

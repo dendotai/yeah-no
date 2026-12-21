@@ -30,6 +30,24 @@ export const prBody = (pins) =>
     "Merge this PR to accept them. When a rule in `renovate.json` matches a line it should not, fix the rule, then close this PR.",
   ].join("\n");
 
+export const prCreateArgs = ({ repo, base, branch, title, body }) => [
+  "pr",
+  "create",
+  "--repo",
+  repo,
+  "--base",
+  base,
+  "--head",
+  branch,
+  "--title",
+  title,
+  "--body",
+  body,
+  ...(process.env.WORKFLOW_DEFAULT_ASSIGNEE
+    ? ["--assignee", process.env.WORKFLOW_DEFAULT_ASSIGNEE]
+    : []),
+];
+
 if (import.meta.main) {
   const gh = (args, input) => execFileSync("gh", args, { encoding: "utf8", input });
   const { GITHUB_REPOSITORY: repo, GITHUB_REF_NAME: base, GITHUB_SHA: sha } = process.env;
@@ -113,23 +131,7 @@ if (import.meta.main) {
     if (pr) {
       gh(["pr", "edit", String(pr.number), "--repo", repo, "--body", body]);
       console.log(pr.url);
-    } else
-      console.log(
-        gh([
-          "pr",
-          "create",
-          "--repo",
-          repo,
-          "--base",
-          base,
-          "--head",
-          branch,
-          "--title",
-          title,
-          "--body",
-          body,
-        ]).trim(),
-      );
+    } else console.log(gh(prCreateArgs({ repo, base, branch, title, body })).trim());
   } catch (err) {
     // The next run looks only for open PRs, so a branch with no PR would stay forever.
     if (!pr) gh(["api", "-X", "DELETE", `repos/${repo}/git/refs/heads/${branch}`]);

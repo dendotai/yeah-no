@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { pinsToAdd, prBody } from "./open-pins-pr.mjs";
+import { afterEach, describe, expect, test } from "bun:test";
+import { pinsToAdd, prBody, prCreateArgs } from "./open-pins-pr.mjs";
 
 const widget = { file: "deps/Package.resolved", depName: "acme/widget" };
 const gadget = { file: "deps/project.pbxproj", depName: "acme/gadget" };
@@ -27,5 +27,43 @@ describe("prBody", () => {
     expect(prBody([widget, gadget])).toContain(
       "- `acme/widget` in `deps/Package.resolved`\n- `acme/gadget` in `deps/project.pbxproj`",
     );
+  });
+});
+
+describe("prCreateArgs", () => {
+  const pr = {
+    repo: "acme/acme-com",
+    base: "dev",
+    branch: "renovate-pins/add-missing-1-1",
+    title: "t",
+    body: "b",
+  };
+  afterEach(() => {
+    delete process.env.WORKFLOW_DEFAULT_ASSIGNEE;
+  });
+
+  test("assigns the PR to the login in WORKFLOW_DEFAULT_ASSIGNEE", () => {
+    process.env.WORKFLOW_DEFAULT_ASSIGNEE = "ada";
+    expect(prCreateArgs(pr)).toEqual([
+      "pr",
+      "create",
+      "--repo",
+      "acme/acme-com",
+      "--base",
+      "dev",
+      "--head",
+      "renovate-pins/add-missing-1-1",
+      "--title",
+      "t",
+      "--body",
+      "b",
+      "--assignee",
+      "ada",
+    ]);
+  });
+
+  test("opens the PR with no assignee when the variable is empty", () => {
+    process.env.WORKFLOW_DEFAULT_ASSIGNEE = "";
+    expect(prCreateArgs(pr)).not.toContain("--assignee");
   });
 });

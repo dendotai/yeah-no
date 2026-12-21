@@ -18,14 +18,18 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 `.github/workflows/maintenance.yml` also knows these labels. They sit next to the five roles and describe who is on an issue, not whether it is specified.
 
-| Label         | Meaning                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `in-progress` | Someone is on the issue, at any stage (grill, spec, build). Pickers such as `/next` skip it.                                                                                                                                                                                                                             |
-| `in-review`   | A ready pull request waits on a human reviewer. Exclusive with `in-progress` and `needs-human`.                                                                                                                                                                                                                          |
-| `needs-human` | The issue waits on answers or steps only a human can do, listed in one issue comment, a letter per item. An agent that parks its work sets it, and so does a triage. On a pull request, a check of the PR sets it when it finds a decision for the user (`checks/ci/needs-human.mjs`). Exclusive with `ready-for-agent`. |
-| `tracking`    | Spec split into child tickets. Not grabbable — the work is the children. Closes when they all close.                                                                                                                                                                                                                     |
+| Label         | Meaning                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `in-progress` | Someone is on the issue, at any stage (grill, spec, build). Pickers such as `/next` skip it.                                                                                                           |
+| `in-review`   | A ready pull request waits on a human reviewer. Exclusive with `in-progress` and `needs-human`.                                                                                                        |
+| `needs-human` | The issue waits on answers or steps only a human can do, listed in one issue comment, a letter per item. An agent that parks its work sets it, and so does a triage. Exclusive with `ready-for-agent`. |
+| `tracking`    | Spec split into child tickets. Not grabbable — the work is the children. Closes when they all close.                                                                                                   |
 
 `/to-tickets` applies `tracking` to the parent spec after publishing the children and removes `in-progress` from it. `/next` and `/triage` never serve a `tracking` issue as actionable work.
+
+## The label `stack`
+
+`stack` marks work that brings a change of Stack, the template some of this repo's files come from, into this repo or mirrors a Stack issue. It says what the work is, not its state, so it stays on a closed issue. A product issue carries none.
 
 ## Exit convention: labels are stripped on close
 

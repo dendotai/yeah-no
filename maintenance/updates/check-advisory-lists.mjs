@@ -87,6 +87,9 @@ for (const { depName, repo = depName, source } of lists) {
           "bug",
           "--label",
           priority,
+          ...(process.env.WORKFLOW_DEFAULT_ASSIGNEE
+            ? ["--assignee", process.env.WORKFLOW_DEFAULT_ASSIGNEE]
+            : []),
           "--body",
           body,
         ).trim(),
