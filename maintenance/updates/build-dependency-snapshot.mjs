@@ -13,23 +13,38 @@ import { fail, isRequirement, readPackageFiles } from "./renovate-report.mjs";
 // GitHub writes a scoped npm name with `%40` in its own package URLs.
 const npmUrl = (name, version) => `pkg:npm/${name.replace(/^@/, "%40")}@${version}`;
 
+// The version of an exact Python pin (`==1.2.3`), undefined for a range, a wildcard (`==1.2.*`), and an entry with no version.
+const pypiVersion = (value) => value?.match(/^(?:={2,3}\s*)?(\d[^\s,*]*)\s*$/)?.[1];
+
 // A pin GitHub keeps no advisories for gets no package URL; its reason is in maintenance/updates/README.md, "Version pins with no advisory source". A pin with no version of its own (`node-version-file`) is sent where its version is, and a workspace package is the repo's own code.
-const leftOut = ({ manager, packageFile, dep }) =>
+const leftOut = ({ packageFile, dep }) =>
   (!dep.currentValue && dep.skipReason === "unspecified-version") ||
   dep.currentValue?.startsWith("workspace:") ||
   dep.depType === "github-runner" ||
   dep.datasource === "github-runners" ||
   dep.datasource === "docker" ||
   dep.datasource === "node-version" ||
+  dep.datasource === "python-version" ||
+  (dep.datasource === "pypi" && !pypiVersion(dep.currentValue)) ||
   dep.datasource === "git-refs" ||
   (dep.datasource === "github-releases" &&
     ["actions/node-versions", "get-convex/convex-backend"].includes(dep.packageName)) ||
-  (manager === "regex" && isRequirement(packageFile));
+  isRequirement(packageFile);
 
 /** @returns {{ url: string, scope: "runtime" | "development" } | undefined} */
 const packageOf = ({ manager, packageFile, dep }) => {
   if (dep.datasource === "npm")
     return { url: npmUrl(dep.packageName ?? dep.depName, dep.currentValue), scope: "development" };
+  if (dep.datasource === "pypi")
+    return {
+      url: `pkg:pypi/${dep.packageName ?? dep.depName}@${pypiVersion(dep.currentValue)}`,
+      scope: "development",
+    };
+  if (dep.datasource === "go")
+    return {
+      url: `pkg:golang/${dep.packageName ?? dep.depName}@${dep.currentValue}`,
+      scope: "development",
+    };
   if (dep.datasource === "github-tags" && dep.depType === "action")
     return {
       url: `pkg:githubactions/${dep.packageName}@${dep.currentValue.replace(/^v/, "")}`,
