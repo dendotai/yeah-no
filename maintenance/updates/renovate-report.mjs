@@ -26,5 +26,6 @@ export const readPackageFiles = (reportPath) => {
   return packageFiles;
 };
 
-// An Xcode project's `minimumVersion` is a requirement; the version in use is in Package.resolved.
-export const isRequirement = (packageFile) => packageFile.endsWith("project.pbxproj");
+// An Xcode project's `minimumVersion` and a SwiftPM manifest's `from:` are requirements; the version in use is in Package.resolved.
+export const isRequirement = (packageFile) =>
+  packageFile.endsWith("project.pbxproj") || packageFile.endsWith("Package.swift");

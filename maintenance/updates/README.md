@@ -34,6 +34,10 @@ An update that needs a code change gets the fix as commits by hand in the PR's o
 - A conflict there is cleared by merging the PR's base branch into the PR's branch by hand.
 - A run that finds no update left for such a branch adds `- abandoned` to the PR's title and leaves the PR open; merge it or close it by hand.
 
+## `bun.lock` is never edited by hand
+
+Deleting a line of `bun.lock` makes Bun ignore the whole file and resolve every package again, so a change meant for one package moves all of them. Bun changes the file: `bun add --exact <name>@<version>`, `bun remove <name>`, or `bun install` after an edit of a `package.json`.
+
 ## One-time GitHub App setup
 
 One app serves every repository of an owner (a user or an organization).

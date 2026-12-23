@@ -220,6 +220,99 @@ describe("buildManifests", () => {
     ]);
   });
 
+  test("leaves out a requirement in Package.swift, because Package.resolved holds the version in use", () => {
+    const { manifests, unknown } = build({
+      swift: [
+        {
+          packageFile: "apps/macos/Package.swift",
+          deps: [
+            {
+              depName: "apple/swift-nio",
+              packageName: "apple/swift-nio",
+              datasource: "github-tags",
+              currentValue: 'from: "2.106.0"',
+            },
+          ],
+        },
+      ],
+    });
+    expect(unknown).toEqual([]);
+    expect(manifests).toEqual({});
+  });
+
+  test("sends a Go module as a development Go package", () => {
+    const { manifests, unknown } = build({
+      regex: [
+        {
+          packageFile: "tests/CADDY_VERSION",
+          deps: [
+            {
+              depName: "caddy",
+              packageName: "github.com/caddyserver/caddy/v2",
+              datasource: "go",
+              currentValue: "v2.11.9",
+            },
+          ],
+        },
+      ],
+    });
+    expect(unknown).toEqual([]);
+    expect(Object.values(manifests["tests/CADDY_VERSION"].resolved)).toEqual([
+      {
+        package_url: "pkg:golang/github.com/caddyserver/caddy/v2@v2.11.9",
+        relationship: "direct",
+        scope: "development",
+      },
+    ]);
+  });
+
+  test("sends an exact Python pin, and leaves out a range, an entry with no version and the Python version", () => {
+    const pypi = (packageName, dep) => ({
+      depName: packageName,
+      packageName,
+      datasource: "pypi",
+      depType: "project.dependencies",
+      ...dep,
+    });
+    const { manifests, unknown } = build({
+      pep621: [
+        {
+          packageFile: "apps/worker/pyproject.toml",
+          deps: [
+            { depName: "python", datasource: "python-version", currentValue: ">=3.14" },
+            pypi("pillow", { currentValue: "==12.0.0", currentVersion: "12.0.0" }),
+            pypi("httpx", { currentValue: ">=0.28" }),
+            pypi("rich", { currentValue: "==14.*" }),
+            pypi("pytest", { skipReason: "unspecified-version" }),
+            pypi("idna", {
+              depType: "uv.lock",
+              lockedVersion: "3.11",
+              skipReason: "lockfile-only",
+            }),
+          ],
+        },
+      ],
+      pyenv: [
+        {
+          packageFile: ".python-version",
+          deps: [{ depName: "python", datasource: "python-version", currentValue: "3.14.2" }],
+        },
+      ],
+    });
+    expect(unknown).toEqual([]);
+    expect(manifests).toEqual({
+      "apps/worker/pyproject.toml": expect.objectContaining({
+        resolved: {
+          "pkg:pypi/pillow@12.0.0": {
+            package_url: "pkg:pypi/pillow@12.0.0",
+            relationship: "direct",
+            scope: "development",
+          },
+        },
+      }),
+    });
+  });
+
   test("names a pin it has no package URL for, so the job fails instead of dropping it", () => {
     const { unknown } = build({
       regex: [
