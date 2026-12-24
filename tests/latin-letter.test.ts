@@ -79,6 +79,37 @@ describe("characters outside the table", () => {
   });
 });
 
+// Over SSH the letter comes from a layout of the machine the person types on, which can have another table (ADR 0001).
+describe("in an SSH session", () => {
+  test("إ on Linux is not read as y, because the N key types it on a Mac", () => {
+    expect(latinLetterOn("إ", "linux", true)).toBeUndefined();
+  });
+
+  test("no layout of any platform answers y or n with another key", () => {
+    for (const host of ["darwin", "win32", "linux"] as const) {
+      for (const layout of layouts as Layout[]) {
+        for (const [latin, chars] of Object.entries(layout.keys)) {
+          for (const char of chars) {
+            const letter = latinLetterOn(char, host, true);
+            const answers = letter === "y" || letter === "n";
+            expect([host, layout.file, char, answers ? letter : latin]).toEqual([
+              host,
+              layout.file,
+              char,
+              latin,
+            ]);
+          }
+        }
+      }
+    }
+  });
+
+  test("the Y and N keys still answer on Russian, Greek, Hebrew and Georgian", () => {
+    const answers = [..."нтυνטמყნ"].map((char) => latinLetterOn(char, "linux", true));
+    expect(answers.join("")).toBe("ynynynyn");
+  });
+});
+
 test("each platform has its own table, and another Unix uses Linux's", () => {
   expect(
     ["darwin", "win32", "linux", "freebsd"].map((platform) => tablePlatform(platform)),

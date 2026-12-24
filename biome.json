@@ -38,5 +38,10 @@
     "formatter": {
       "indentWidth": 2
     }
+  },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    }
   }
 }

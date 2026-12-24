@@ -31,7 +31,7 @@ const ENTERS = new Set(["\r", "\n"]);
 type Streams = { input: ConfirmInput; output: NodeJS.WritableStream };
 
 function hint(input: string): string {
-  // A letter that is not Latin and not in the table comes from a layout outside the table, so the hint names the layout.
+  // A letter that is not Latin and has no answer comes from a layout outside the table, or over SSH from a key that differs between platforms, so the hint names the layout.
   return /^\p{L}$/u.test(input) && latinLetter(input) === undefined ? SWITCH_LAYOUT : PRESS_Y_OR_N;
 }
 
