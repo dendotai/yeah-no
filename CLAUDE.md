@@ -50,6 +50,8 @@ The full process lives in `RELEASING.md`. Agent essentials: commit prefixes deci
 
 ## Git hooks
 
+In a fresh clone, run `bun install` before the first commit, because the `prepare` script turns the hooks on at install, and a commit before it is checked only in CI.
+
 `checks/githooks/README.md` holds the hook rules, and the table "Where each check runs" in `checks/README.md` says which check runs at which moment. Never pass `--no-verify`: fix what the hook reports.
 
 ## Agent skills
