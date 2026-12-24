@@ -4,6 +4,10 @@ Where and when each change is checked: before a commit or a push (git hooks) and
 
 A new file that decides where or when checks run goes into the folder of its part here, or into a new folder beside them.
 
+## A false alarm
+
+A false alarm is excused on its line, with Biome's own comment that names the rule, and the reason beside it: `// biome-ignore lint/<group>/<rule>: <reason>` on the line above. A rule turns off for the whole repo only when it is false for every line, with the reason in the tool's config, because a rule that is off misses the real fault on every other line.
+
 ## Where each check runs
 
 This table is the one map of every check and the moment it runs. A PR that adds a check or moves one changes its row here.
