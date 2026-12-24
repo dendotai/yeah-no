@@ -69,7 +69,7 @@ Prints the question with its choices and resolves to `true` or `false`.
 | `output`   | a writable stream                 | The stream the question is printed to. Default: `process.stdout`.                       |
 | `brackets` | `"round"` (default) or `"square"` | `"square"` shows `[Y/n]`, `[y/N]` or `[y/n]`.                                           |
 
-- The `Y` and `N` keys answer on every layout in the tables: `н` and `т` on Russian, `υ` and `ν` on Greek.
+- The `Y` and `N` keys answer on every layout in the tables: `н` and `т` on Russian, `υ` and `ν` on Greek. In an SSH session, some keys on Armenian and Arabic ask to switch the layout instead ([Over SSH](#over-ssh)).
 - `submit: "enter"` is for a prompt before a step a stray key must not start. A second `y` or `n` replaces the letter, and `Backspace` clears it.
 - Any other key prints `Press y or n.` and asks again. A letter of a layout outside the tables prints `Press y or n. A non-Latin layout types another letter, so switch to a Latin layout.`
 - `Ctrl-C` puts the terminal back into normal mode and sends `SIGINT` to the process, so your own `SIGINT` handlers run. With none, the process ends as `Ctrl-C` always ends it.
@@ -114,6 +114,15 @@ The default layout of Arabic, Armenian, Belarusian, Georgian, Greek, Hebrew, Rus
 Arabic and Armenian put other letters on the `Y` and `N` keys on macOS than on Windows and Linux; see [ADR 0001](docs/adr/0001-tables-from-cldr-one-per-platform.md).
 
 The tables are generated from the keyboard data of [Unicode CLDR](https://github.com/unicode-org/cldr/tree/release-43/keyboards) for macOS and Windows and of [xkeyboard-config](https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config) for Linux, one per platform, picked by `process.platform`. No letter is typed by hand. A letter that two layouts of one platform put on different keys is left out, because the letter alone cannot tell which layout typed it, so that key asks to switch the layout and never answers wrong. [docs/limitations.md](docs/limitations.md) lists what the tables do not cover.
+
+### Over SSH
+
+The layout is on the machine the person types on, and your CLI sees only its own machine. So in an SSH session (`SSH_CONNECTION` is set), a letter that macOS, Windows and Linux put on different keys has no answer: `latinLetter` returns `undefined`, and `confirm` asks to switch to a Latin layout. This covers the `Y` and `N` keys on Armenian and the `N` key on Arabic. The other layouts answer as they do without SSH.
+
+`SSH_CONNECTION` can be missing or old, and an Armenian or Arabic letter can then give a wrong answer, or ask to switch the layout with no need:
+
+- `sudo` removes it by default. `Defaults env_keep += "SSH_CONNECTION"` in the `sudoers` file keeps it.
+- A shell in `tmux` keeps the value it started with, so a shell opened before you connected does not have it. A new window or pane does.
 
 ## Requirements
 

@@ -117,6 +117,14 @@ describe("one key answers (submit: key)", () => {
     expect(run.output).toContain("ANSWER=true");
   });
 
+  test("over SSH, a letter that a Mac and a Linux machine type with different keys asks to switch the layout", async () => {
+    const run = await inTerminal({}, ["إ", "n"], {
+      SSH_CONNECTION: "192.0.2.1 50000 192.0.2.2 22",
+    });
+    expect(run.output).toContain(SWITCH_LAYOUT);
+    expect(run.output).toContain("ANSWER=false");
+  });
+
   test("a Latin key other than y and n asks again", async () => {
     const run = await inTerminal({}, ["x", "y"]);
     expect(run.output).toContain(`\r\n${PRESS_Y_OR_N}\r\n`);
