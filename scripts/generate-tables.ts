@@ -2,6 +2,7 @@
 // Writes src/tables.generated.ts and tests/fixtures/layouts.generated.json from the macOS and Windows keyboard files of Unicode CLDR and the Linux ones of xkeyboard-config, each at a pinned tag (ADR 0001).
 //   bun scripts/generate-tables.ts           write both files
 //   bun scripts/generate-tables.ts --check   exit 1 when either file differs from what the layout files give
+// Run it in the project's root.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const CLDR_TAG = "release-43";
@@ -19,9 +20,21 @@ const LATIN_BY_ISO = new Map<string, string>([
   ..."zxcvbnm".split("").map((l, i) => [`B${String(i + 1).padStart(2, "0")}`, l] as const),
 ]);
 
-const TABLES_PATH = new URL("../src/tables.generated.ts", import.meta.url);
-const LAYOUTS_PATH = new URL("../tests/fixtures/layouts.generated.json", import.meta.url);
+const TABLES_PATH = "src/tables.generated.ts";
+const LAYOUTS_PATH = "tests/fixtures/layouts.generated.json";
 
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response.text();
+}
+
+/** The named groups of each match; `Groups` says which ones the pattern always fills. */
+function matches<Groups>(text: string, pattern: RegExp): Groups[] {
+  return [...text.matchAll(pattern)].map((match) => match.groups as Groups);
+}
+
+// The other codes of XML (`&amp;`, `&quot;`) stand for signs, which no table holds.
 function decode(value: string): string {
   return value
     .replace(/\\u\{([0-9A-Fa-f]+)\}/g, (_, hex: string) =>
@@ -29,12 +42,7 @@ function decode(value: string): string {
     )
     .replace(/&#x([0-9A-Fa-f]+);/g, (_, hex: string) =>
       String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
+    );
 }
 
 // A keyMap counts when one of its modifier alternatives holds only Shift and Caps Lock: the layers that type letters. Option, AltGr, Ctrl and Cmd layers type symbols or shortcuts.
@@ -49,26 +57,28 @@ function typesLetters(modifiers: string | undefined): boolean {
 
 // Only a single non-ASCII letter goes in a table: an ASCII character is what a US layout types on its own key, so mapping it would answer wrong on a Latin layout.
 function isTableLetter(char: string): boolean {
-  return /^\p{L}$/u.test(char) && (char.codePointAt(0) ?? 0) > 0x7f;
+  return /^\p{L}$/u.test(char) && char > "\x7f";
 }
 
 type Layout = { file: string; platform: Platform; keys: Record<string, string[]> };
 
 async function readLayout(language: string, platform: CldrPlatform): Promise<Layout> {
   const file = `${language}-t-k0-${CLDR_PLATFORMS[platform]}.xml`;
-  const url = `https://raw.githubusercontent.com/unicode-org/cldr/${CLDR_TAG}/keyboards/${CLDR_PLATFORMS[platform]}/${file}`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  const xml = await response.text();
+  const xml = await fetchText(
+    `https://raw.githubusercontent.com/unicode-org/cldr/${CLDR_TAG}/keyboards/${CLDR_PLATFORMS[platform]}/${file}`,
+  );
   const keys: Record<string, string[]> = {};
-  for (const keyMap of xml.matchAll(
+  for (const { modifiers, maps } of matches<{ modifiers?: string; maps: string }>(
+    xml,
     /<keyMap(?: modifiers="(?<modifiers>[^"]*)")?>(?<maps>[\s\S]*?)<\/keyMap>/g,
   )) {
-    const { modifiers, maps = "" } = keyMap.groups ?? {};
     if (!typesLetters(modifiers)) continue;
-    for (const map of maps.matchAll(/<map iso="(?<iso>[A-E]\d\d)" to="(?<to>[^"]*)"/g)) {
-      const latin = LATIN_BY_ISO.get(map.groups?.iso ?? "");
-      const char = decode(map.groups?.to ?? "");
+    for (const { iso, to } of matches<{ iso: string; to: string }>(
+      maps,
+      /<map iso="(?<iso>[A-E]\d\d)" to="(?<to>[^"]*)"/g,
+    )) {
+      const latin = LATIN_BY_ISO.get(iso);
+      const char = decode(to);
       if (!latin || !isTableLetter(char)) continue;
       const chars = keys[latin] ?? [];
       if (!chars.includes(char)) chars.push(char);
@@ -92,25 +102,18 @@ const XKB_FILES: Record<(typeof LANGUAGES)[number], string> = {
   hy: "am",
 };
 
-async function fetchText(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  return response.text();
-}
-
 // keysymdef.h names each keysym and, in a comment, its Unicode character: `#define XK_Cyrillic_en 0x06ce  /* U+043D … */`.
 async function readKeysyms(): Promise<Map<string, string>> {
   const header = await fetchText(
     `https://gitlab.freedesktop.org/xorg/proto/xorgproto/-/raw/${XORGPROTO_TAG}/include/X11/keysymdef.h`,
   );
-  const keysyms = new Map<string, string>();
-  for (const line of header.matchAll(
-    /^#define XK_(\w+)\s+0x[0-9a-fA-F]+\s*\/\*\s*\(?U\+([0-9A-F]{4,6})/gm,
-  )) {
-    const [, name = "", hex = ""] = line;
-    if (!keysyms.has(name)) keysyms.set(name, String.fromCodePoint(Number.parseInt(hex, 16)));
-  }
-  return keysyms;
+  const keysyms = matches<{ name: string; hex: string }>(
+    header,
+    /^#define XK_(?<name>\w+)\s+0x[0-9a-fA-F]+\s*\/\*\s*\(?U\+(?<hex>[0-9A-F]{4,6})/gm,
+  );
+  return new Map(
+    keysyms.map(({ name, hex }) => [name, String.fromCodePoint(Number.parseInt(hex, 16))]),
+  );
 }
 
 function keysymChar(keysym: string, keysyms: Map<string, string>): string | undefined {
@@ -134,12 +137,15 @@ async function readXkbFile(file: string): Promise<string> {
 
 // A section starts with `xkb_symbols "<name>" {` and ends with `};` at the start of a line; the file's default one carries the flag `default`.
 function xkbSection(text: string, name: string | undefined): string {
-  const sections = [...text.matchAll(/^([\w\s]*?)xkb_symbols\s+"([^"]+)"\s*\{([\s\S]*?)^\};/gm)];
+  const sections = matches<{ flags: string; title: string; body: string }>(
+    text,
+    /^(?<flags>[\w\s]*?)xkb_symbols\s+"(?<title>[^"]+)"\s*\{(?<body>[\s\S]*?)^\};/gm,
+  );
   const section = name
-    ? sections.find((s) => s[2] === name)
-    : (sections.find((s) => /\bdefault\b/.test(s[1] ?? "")) ?? sections[0]);
+    ? sections.find(({ title }) => title === name)
+    : (sections.find(({ flags }) => /\bdefault\b/.test(flags)) ?? sections[0]);
   if (!section) throw new Error(`xkeyboard-config has no section ${name ?? "default"}`);
-  return section[3] ?? "";
+  return section.body;
 }
 
 // Includes run in order and a later key replaces an earlier one, as xkbcomp merges them. Only levels 1 and 2 (no modifier, Shift) type letters.
@@ -150,17 +156,22 @@ async function readXkbKeys(
   keys: Map<string, (string | undefined)[]>,
 ): Promise<void> {
   const body = xkbSection(await readXkbFile(file), name);
-  for (const item of body.matchAll(/include\s+"([^"]+)"|key\s+<(\w+)>\s*\{([^}]*)\}/g)) {
-    const [, include, key, definition = ""] = item;
-    if (include) {
-      for (const part of include.split(/[+|]/)) {
-        const [, partFile = "", partName] = /^([\w-]+)(?:\(([^)]+)\))?/.exec(part.trim()) ?? [];
-        if (partFile) await readXkbKeys(partFile, partName, keysyms, keys);
-      }
+  type Item = { include: string } | { include?: undefined; key: string; definition: string };
+  for (const item of matches<Item>(
+    body,
+    /include\s+"(?<include>[^"]+)"|key\s+<(?<key>\w+)>\s*\{(?<definition>[^}]*)\}/g,
+  )) {
+    if (item.include !== undefined) {
+      for (const part of matches<{ file: string; section?: string }>(
+        item.include,
+        /(?:^|[+|])\s*(?<file>[\w-]+)(?:\((?<section>[^)]+)\))?/g,
+      ))
+        await readXkbKeys(part.file, part.section, keysyms, keys);
       continue;
     }
+    const { key, definition } = item;
     const levels = /\[([^\]]*)\]/.exec(definition.replace(/symbols\[Group\d\]\s*=/, ""))?.[1];
-    if (!key || levels === undefined) continue;
+    if (levels === undefined) continue;
     // `any` and `NoSymbol` in a level keep what an earlier include put there.
     const earlier = keys.get(key) ?? [];
     const merged = levels
@@ -209,7 +220,7 @@ function buildTable(layouts: Layout[]): Record<string, string> {
   // A letter on two keys of one platform's layouts is left out: the letter alone cannot tell which layout typed it (ADR 0001).
   const entries = [...latinByChar]
     .flatMap(([char, latins]) => (latins.size === 1 ? [[char, ...latins] as const] : []))
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(([a], [b]) => (a < b ? -1 : 1));
   return Object.fromEntries(entries);
 }
 
@@ -235,16 +246,16 @@ export const tables: Readonly<Record<"darwin" | "win32" | "linux", Readonly<Reco
 const layoutsSource = `${JSON.stringify(layouts, null, 2)}\n`;
 
 if (process.argv.includes("--check")) {
-  const stale = [
-    [TABLES_PATH, tablesSource],
-    [LAYOUTS_PATH, layoutsSource],
-  ].filter(([path, source]) => readFileSync(path as URL, "utf8") !== source);
+  const stale = Object.entries({
+    [TABLES_PATH]: tablesSource,
+    [LAYOUTS_PATH]: layoutsSource,
+  }).filter(([path, source]) => readFileSync(path, "utf8") !== source);
   for (const [path] of stale)
     console.error(
-      `${(path as URL).pathname} differs from CLDR ${CLDR_TAG} and ${XKB_TAG}: run \`bun run generate-tables\`.`,
+      `${path} differs from CLDR ${CLDR_TAG} and ${XKB_TAG}: run \`bun run generate-tables\`.`,
     );
   process.exit(stale.length === 0 ? 0 : 1);
 }
 writeFileSync(TABLES_PATH, tablesSource);
 writeFileSync(LAYOUTS_PATH, layoutsSource);
-console.log(`Wrote ${TABLES_PATH.pathname} and ${LAYOUTS_PATH.pathname}.`);
+console.log(`Wrote ${TABLES_PATH} and ${LAYOUTS_PATH}.`);

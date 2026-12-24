@@ -1,12 +1,13 @@
-import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { parse } from "yaml";
 
 const ROOT = join(import.meta.dirname, "../..");
 const ROOT_PACKAGE = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 
 const WORKFLOWS = join(ROOT, ".github/workflows");
-const workflow = (file) => Bun.YAML.parse(readFileSync(join(WORKFLOWS, file), "utf8"));
+const workflow = (file) => parse(readFileSync(join(WORKFLOWS, file), "utf8"));
 const words = (command) => command.split(/\s+/).map((word) => word.replace(/['"]/g, ""));
 // One line per command; a `run: |` step holds one command per line.
 const commands = (job) =>
@@ -38,7 +39,7 @@ describe("time limits", () => {
       // A job that calls another workflow takes the limits of that workflow's jobs.
       if (job.uses) continue;
       test(`\`${name}\` in ${file} has \`timeout-minutes\``, () => {
-        expect(job["timeout-minutes"]).toBeNumber();
+        expect(job["timeout-minutes"]).toBeTypeOf("number");
       });
     }
   }
@@ -51,7 +52,7 @@ for (const job of ["commitlint", "check"]) {
       .map(workflow)
       .filter(({ jobs }) => jobs[job] && !jobs[job].uses)
       .flatMap(({ on }) => Object.values(on));
-    expect(triggers).not.toBeEmpty();
+    expect(triggers).not.toHaveLength(0);
     const filters = triggers.flatMap((trigger) =>
       Object.keys(trigger ?? {}).filter((key) => key.startsWith("paths")),
     );

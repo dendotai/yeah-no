@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { latinLetterOn, tablePlatform } from "../src/latin-letter.js";
 import layouts from "./fixtures/layouts.generated.json";
 

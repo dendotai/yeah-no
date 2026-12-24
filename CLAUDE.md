@@ -20,9 +20,11 @@ In a file in this repo, write each paragraph, list item, and comment point on on
 
 ## Tests
 
+Unit tests run 100% of the code: every line, function and branch. `bun run test` fails on a line no test runs, and `checks/tests/README.md` says what to do then. A test states a behaviour someone relies on, because a test that only runs the code hides that nothing checks it.
+
 Fixture people are `Ada` / `ada@example.com` — reuse that identity wherever a test needs a named user.
 
-A test run uses parallelism: first where it costs nothing (a flag, a config option, such as `--parallel` on `bun test` in the `test` script), then through changes in order of increasing cost. A costlier change wins over a free one when it helps more in the long run, for example tests that own their state, so any runner can split them.
+A test run uses parallelism: first where it costs nothing (a flag, a config option), then through changes in order of increasing cost. A costlier change wins over a free one when it helps more in the long run, for example tests that own their state, so any runner can split them.
 
 ## Commands
 

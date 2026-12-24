@@ -42,7 +42,8 @@ jobs:
         with:
           fetch-depth: 0 # semantic-release reads the full tag + commit history
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-      - run: bun install --frozen-lockfile
+      # No package runs a script of its own here, because this job can publish to npm and write to the repo.
+      - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun install --frozen-lockfile --cwd .github
       # npm (not bun) publishes: trusted publishing needs npm >= 11.5.1. bun cannot publish via OIDC or emit provenance.
       # setup-node reads the Node version from `.node-version`, the one place both release jobs take it from.

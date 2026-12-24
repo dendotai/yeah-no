@@ -130,9 +130,9 @@ Node 22 or later, or Bun. ESM only, with types. No dependencies.
 
 ## Development
 
-- `bun run test`: runs every test in parallel worker processes, the prompt tests in a pseudo-terminal included; `bun test tests/confirm.test.ts` runs one file.
+- `bun run test`: runs every test, the prompt tests in a pseudo-terminal on Node and on Bun included, and fails on code no test runs ([checks/tests/README.md](checks/tests/README.md)); `bunx vitest run tests/confirm.test.ts` runs one file.
 - `bun run lint` and `bun run format`: check and fix formatting and lint rules with Biome.
-- `bun run typecheck`: type-checks `src`, `tests` and `scripts`.
+- `bun run typecheck`: type-checks `src`, `tests`, `scripts` and the Vitest config.
 - `bun run build`: writes the published files to `dist/`.
 - `bun run generate-tables`: downloads the CLDR layout files and writes the tables again; `bun scripts/generate-tables.ts --check` fails when the tables differ from CLDR.
 - `bun install` runs `prepare`, which turns on the git hooks; the `githook:*` scripts are what the hooks run.

@@ -36,6 +36,41 @@ jobs:
       - name: The packed package installs and imports
         run: scripts/check-packed-package.sh
 
+  unit-test-exceptions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      # The config that holds the exceptions imports Vitest.
+      - run: bun install --frozen-lockfile
+
+      - name: Check whether unit tests run less code than on the base
+        # An explicit `shell: bash` runs with pipefail, so a failing check fails the step through `tee`.
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE"
+          mkdir -p "$RUNNER_TEMP/needs-human"
+          bun checks/tests/longer-exceptions.mjs "$BASE" | tee "$RUNNER_TEMP/needs-human/unit-test-exceptions.md"
+
+      - name: Label the PR needs-human when the check above asks for a decision
+        # A PR from a fork gets a read-only token, so its note stays in the step log above.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bun checks/ci/needs-human.mjs "$RUNNER_TEMP/needs-human"
+
   # Runs the semantic-release of .github/package.json in dry-run mode, so a version that cannot load the release config or its plugins fails its own PR instead of the next release on main.
   semantic-release-dry-run:
     if: github.event_name == 'pull_request'
@@ -49,8 +84,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0 # semantic-release reads every tag and commit since the last release
       - uses: ./.github/actions/setup
-      # The release config's preset (conventional-changelog-conventionalcommits) loads from the repo's node_modules.
-      - run: bun install --frozen-lockfile
+      # The release config's preset (conventional-changelog-conventionalcommits) loads from the repo's node_modules. No package runs a script of its own here, because this job can write to the repo.
+      - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun install --frozen-lockfile --cwd .github
       # On a pull_request run, semantic-release reads the branch from GitHub's variables as `refs/pull/<n>/merge`, a branch no config lists, and exits before it checks anything. With GITHUB_ACTIONS unset it reads the branch from git instead: the PR head, checked out as a local branch of the same name, which `--branches` makes the release branch for this run.
       # `--plugins` leaves out @semantic-release/npm: its check exchanges a GitHub OIDC token for an npm token, and npmjs.com issues one only to publish.yml. The preset sits at the root of the release config, so it still reaches commit-analyzer and release-notes-generator.
