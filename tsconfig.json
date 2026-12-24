@@ -22,5 +22,5 @@
     "lib": ["es2022"],
     "types": ["bun"]
   },
-  "include": ["src", "tests", "scripts", "checks/tests/unit-tests.ts", "vitest.config.ts"]
+  "include": ["src", "tests", "scripts", "checks/tests/*.ts", "vitest.config.ts"]
 }
