@@ -18,8 +18,9 @@
     /* Bun runs the TypeScript directly; tsconfig.build.json emits the published files */
     "module": "preserve",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "lib": ["es2022"],
     "types": ["bun"]
   },
-  "include": ["src", "tests", "scripts"]
+  "include": ["src", "tests", "scripts", "checks/tests/*.ts", "vitest.config.ts"]
 }

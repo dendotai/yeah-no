@@ -85,7 +85,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "bun test --parallel --timeout 20000",
+    "test": "vitest run --coverage",
     "generate-tables": "bun scripts/generate-tables.ts",
     "prepare": "bun checks/githooks/install.mjs",
     "githook:commit-msg": "commitlint --edit",
@@ -97,8 +97,13 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@types/bun": "1.4.5",
+    "@vitest/coverage-v8": "5.1.2",
     "conventional-changelog-conventionalcommits": "10.4.1",
-    "typescript": "7.0.2"
+    "node-pty": "1.2.0-beta.19",
+    "semver": "7.8.6",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "packageManager": "bun@1.4.5"
 }

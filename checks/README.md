@@ -14,13 +14,14 @@ This table is the one map of every check and the moment it runs. A PR that adds 
 
 During the work, Claude runs the new tests and the tests the change can reach; no tool enforces it. After that, each check runs at the earliest moment its time allows: a git hook takes a check that runs in seconds, and CI takes the others.
 
-| Check                                              | Git hook     | PR into `dev` | After the merge to `dev` | PR into `main` | Set in                                                       |
-| -------------------------------------------------- | ------------ | ------------- | ------------------------ | -------------- | ------------------------------------------------------------ |
-| `commitlint`                                       | `commit-msg` | yes           | —                        | —              | `.githooks/commit-msg`, `.github/workflows/commits.yml`      |
-| `lint`                                             | `pre-commit` | yes           | yes                      | yes            | `.githooks/pre-commit`, `.github/workflows/ci.yml` (`check`) |
-| `typecheck`, tests                                 | `pre-push`   | yes           | yes                      | yes            | `.githooks/pre-push`, `ci.yml` (`check`)                     |
-| The tables match CLDR, the packed package installs | —            | yes           | yes                      | yes            | `ci.yml` (`check`)                                           |
-| The semantic-release dry run                       | —            | yes           | —                        | yes            | `ci.yml` (`semantic-release-dry-run`)                        |
-| Version pins Renovate finds                        | —            | —             | yes                      | —              | `.github/workflows/dependency-submission.yml`                |
+| Check                                              | Git hook     | PR into `dev`                                  | After the merge to `dev` | PR into `main` | Set in                                                                |
+| -------------------------------------------------- | ------------ | ---------------------------------------------- | ------------------------ | -------------- | --------------------------------------------------------------------- |
+| `commitlint`                                       | `commit-msg` | yes                                            | —                        | —              | `.githooks/commit-msg`, `.github/workflows/commits.yml`               |
+| `lint`                                             | `pre-commit` | yes                                            | yes                      | yes            | `.githooks/pre-commit`, `.github/workflows/ci.yml` (`check`)          |
+| `typecheck`, unit tests of 100% of the code        | `pre-push`   | yes                                            | yes                      | yes            | `.githooks/pre-push`, `ci.yml` (`check`)                              |
+| The tables match CLDR, the packed package installs | —            | yes                                            | yes                      | yes            | `ci.yml` (`check`)                                                    |
+| The list of unit test exceptions                   | —            | yes: a longer list labels the PR `needs-human` | —                        | yes            | `ci.yml` (`unit-test-exceptions`), [tests/README.md](tests/README.md) |
+| The semantic-release dry run                       | —            | yes                                            | —                        | yes            | `ci.yml` (`semantic-release-dry-run`)                                 |
+| Version pins Renovate finds                        | —            | —                                              | yes                      | —              | `.github/workflows/dependency-submission.yml`                         |
 
 A push to `main` runs none of them again: `publish.yml` reads the results on the release PR's head and publishes only when all passed (`RELEASING.md`).
