@@ -6,7 +6,7 @@ The root `vitest.config.ts` spreads `unitTests()` of [`unit-tests.ts`](unit-test
 
 ## What counts
 
-- Every source file in the `DIRECTORIES` of `vitest.config.ts` counts, and a new file counts by itself.
+- Every source file in the `DIRECTORIES` of `vitest.config.ts` counts, and so do the Claude Code hooks in `.claude/hooks/`; a new file counts by itself.
 - Generated files, tests with their fixtures and config files do not count. `unit-tests.ts` holds the names left out, and `leftOut` in `vitest.config.ts` adds the generated files.
 - A script that a test starts as a program counts when it runs from its own place with Node (`process.execPath`) and gets the test's environment. A copy of the script in a temporary directory counts nothing, so a script takes the project's root as an input.
 - The scripts run under `bun` in real use and under Node in the tests, so they use no call that only Bun has.
@@ -21,6 +21,16 @@ The check names the file, the count and the lines. In this order:
 - Keep safety code: a fallback, a limit on steps, an answer to a missing or broken input. Write the test that makes the state. "No test reaches it" and "the types say it cannot be" are no proof.
 - Delete the line only when nothing can reach it. A comment that skips code (`v8 ignore`) fails the check.
 - Write an exception, for two reasons only: the code just connects parts, or it needs a real outside service.
+
+## A warning in a test
+
+A test fails when it prints a `console.warn` or a `console.error` that nothing expects, because a warning in a green run is read by no one: Vitest hides it when an agent runs the tests. [`vitest.setup.ts`](vitest.setup.ts) does it. In this order:
+
+- Fix the cause: the code, or a test that hands it data it never gets in real use.
+- When the test is about the warning, replace the call and check it: `const logged = vi.spyOn(console, "error").mockImplementation(() => {})`, then `expect(logged)`.
+- When a library logs what a test does on purpose, add the line to `expectedWarnings` in `vitest.config.ts`, an option of `unitTests()`, with its reason. `text` is a part of the line, long enough to match no other warning. A listed line passes in every test, so a line of the project's own code is never listed.
+
+It does not see what Node prints itself (`ExperimentalWarning`), or the output of a program that a test starts.
 
 ## Exceptions
 
