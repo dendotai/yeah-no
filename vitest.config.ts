@@ -7,7 +7,10 @@ const DIRECTORIES = ["checks", "maintenance", "scripts", "src"];
 export default defineConfig({
   test: {
     ...unitTests({
-      source: DIRECTORIES.map((directory) => `${directory}/**/*.{mjs,ts}`),
+      source: [
+        ".claude/hooks/*.mjs",
+        ...DIRECTORIES.map((directory) => `${directory}/**/*.{mjs,ts}`),
+      ],
       leftOut: ["**/*.generated.*"],
     }),
     include: [...DIRECTORIES, "tests"].map((directory) => `${directory}/**/*.test.{mjs,ts}`),

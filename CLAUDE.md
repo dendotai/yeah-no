@@ -32,7 +32,7 @@ Document every `package.json` script in the nearest README: one concise line on 
 
 A program a `package.json` script runs is a devDependency of the project, never a global install, because a global one runs whatever version the machine has.
 
-A script stays only where no agent is there to run its step: a CI job, a scheduled workflow (Renovate's `postUpgradeTasks` included), a git hook, or a `package.json` lifecycle script (`prepare`) starts it. A step an agent runs in a chat, a `package.json` script it types included, is a line in the nearest README, run with commands that already exist, because a script costs upkeep, breaks on a case it never foresaw, and leads a later chat to follow the script and forget the step's goal. A script only an agent runs stays when the owner said yes to a failure the README line cannot prevent, and its README line says `Script, because <failure>`; a new one is that question to the owner before its first line.
+A script stays only where no agent is there to run its step: a CI job, a scheduled workflow (Renovate's `postUpgradeTasks` included), a git hook, a Claude Code hook, or a `package.json` lifecycle script (`prepare`) starts it. A step an agent runs in a chat, a `package.json` script it types included, is a line in the nearest README, run with commands that already exist, because a script costs upkeep, breaks on a case it never foresaw, and leads a later chat to follow the script and forget the step's goal. A script only an agent runs stays when the owner said yes to a failure the README line cannot prevent, and its README line says `Script, because <failure>`; a new one is that question to the owner before its first line.
 
 ## Version pins
 
@@ -54,7 +54,7 @@ The full process lives in `RELEASING.md`. Agent essentials: commit prefixes deci
 
 In a fresh clone, run `bun install` before the first commit, because the `prepare` script turns the hooks on at install, and a commit before it is checked only in CI.
 
-`checks/githooks/README.md` holds the hook rules, and the table "Where each check runs" in `checks/README.md` says which check runs at which moment. Never pass `--no-verify`: fix what the hook reports.
+`checks/githooks/README.md` holds the hook rules and the Claude Code hook that checks a PR title, and the table "Where each check runs" in `checks/README.md` says which check runs at which moment. Never pass `--no-verify`: fix what the hook reports.
 
 ## Agent skills
 
