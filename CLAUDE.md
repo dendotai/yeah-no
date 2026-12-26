@@ -34,7 +34,7 @@ A _why_ still has to clear that bar: if the reason is already evident from the c
 
 ## Line breaks
 
-In a file in this repo, write each paragraph, list item, and comment point on one line, whoever writes it, Claude included; the editor soft-wraps, and no tool in this repo rewraps text. Line breaks go between paragraphs, list items, table rows, code blocks, separate comment points, and directive lines (`biome-ignore`, `@ts-expect-error`, JSDoc `@` tags).
+In a file in this repo, write each paragraph, list item, and comment point on one line, whoever writes it, Claude included; the editor soft-wraps, and no tool in this repo wraps text. Line breaks go between paragraphs, list items, table rows, code blocks, separate comment points, and directive lines (`biome-ignore`, `@ts-expect-error`, JSDoc `@` tags). For comments in TypeScript and JavaScript, lint fails on a wrapped point and `bun run format` joins it (`checks/lint/README.md`, "Wrapped comments").
 
 ## Tests
 
