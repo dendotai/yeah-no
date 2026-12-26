@@ -45,8 +45,8 @@ describe("time limits", () => {
   }
 });
 
-// A path filter belongs to a whole workflow. `commitlint` reads a PR's commits, not its files, and `check` runs lint, which checks the format of Markdown too, so the workflow of each has no filter and a PR that changes only docs still gets both checks.
-for (const job of ["commitlint", "check"]) {
+// A path filter belongs to a whole workflow. `commitlint` reads a PR's commits, not its files, and `check` runs lint, which checks the format of Markdown too, so the workflow of each has no filter and a PR that changes only docs still gets both checks. `release-blockers` holds back a release of docs alone too.
+for (const job of ["commitlint", "check", "release-blockers"]) {
   test(`the workflow of \`${job}\` has no path filter`, () => {
     const triggers = readdirSync(WORKFLOWS)
       .map(workflow)

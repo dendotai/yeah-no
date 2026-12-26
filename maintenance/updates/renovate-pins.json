@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "file": "tools.toml",
+    "depName": "zizmorcore/zizmor"
+  }
+]

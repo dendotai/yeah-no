@@ -6,6 +6,10 @@ on:
   push:
     branches: [dev]
 
+defaults:
+  run:
+    shell: bash
+
 permissions:
   contents: read
 
@@ -19,10 +23,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       # The setup action's setup-bun installs the latest Bun when `packageManager` names no version, so CI would run a Bun no one chose.
       - name: packageManager pins Bun
         run: jq -e '.packageManager | test("^bun@[0-9]+\\.[0-9]+\\.[0-9]+$")' package.json
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run lint
@@ -46,15 +53,15 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       # The config that holds the exceptions imports Vitest.
       - run: bun install --frozen-lockfile
 
       - name: Check whether unit tests run less code than on the base
-        # An explicit `shell: bash` runs with pipefail, so a failing check fails the step through `tee`.
-        shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -63,8 +70,8 @@ jobs:
           bun checks/tests/longer-exceptions.mjs "$BASE" | tee "$RUNNER_TEMP/needs-human/unit-test-exceptions.md"
 
       - name: Label the PR needs-human when the check above asks for a decision
-        # A PR from a fork gets a read-only token, so its note stays in the step log above.
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        # A PR from a fork gets a read-only token, so its note stays in the step log above. A release PR carries the changes of merged PRs, whose decisions are made.
+        if: github.base_ref != 'main' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -81,9 +88,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0 # semantic-release reads every tag and commit since the last release
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       # The release config's preset (conventional-changelog-conventionalcommits) loads from the repo's node_modules. No package runs a script of its own here, because this job can write to the repo.
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun install --frozen-lockfile --cwd .github
