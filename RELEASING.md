@@ -5,14 +5,14 @@
 ## How a release happens
 
 1. Feature PRs merge into `dev`. Releasable work accumulates there — nothing is published until a promotion.
-2. Release only when `dev` holds a change users get.
+2. Release only when `dev` holds a change users get, and no open issue has the label `blocks-release` ([docs/agents/triage-labels.md](docs/agents/triage-labels.md#the-label-blocks-release)): the `release-blockers` check of the release PR is red while one is open.
 3. Open a **draft** PR from `dev` into `main`:
    - title: `Release TBD` — the version does not exist yet, it is computed during the publish run;
    - body: `## What's Changed` with the commits since the last release tag (short hash + subject + PR reference; merge commits excluded).
 4. Read the docs against it: `README.md`, `description` in `package.json`, and every file in `docs/` except `docs/adr/`. Check them against the commits in `## What's Changed` and against the version the PR's `semantic-release-dry-run` job logs (`The next release version is 1.2.0`). Push each fix to `dev`, where it joins the PR, then mark it ready. The README on npm changes only with a publish, and npm shows a Mermaid block as its source text, so the README holds none.
 5. Merge that PR **with a merge commit — never squash**. The commit prefixes are the version input; a squash would replace them with the PR title and release nothing.
 6. The push to `main` runs `.github/workflows/publish.yml`:
-   - the gate `checks` (`scripts/wait-for-release-checks.sh`) runs no check again: it reads every check run on the release PR's head commit, waits up to 25 minutes for one that still runs, and stops the release on any that did not pass;
+   - the gate `checks` (`scripts/wait-for-release-checks.sh`) runs no check again: it reads every check run on the release PR's head commit, waits up to 25 minutes for one that still runs, and stops the release on any that did not pass. A cancelled check of `maintenance.yml` or `renovate.yml` does not count, because a newer run stopped it, and of several `release-blockers` checks the newest one counts;
    - semantic-release computes the version from the commits since the last tag, by the table below;
    - npm publish via trusted publishing (OIDC — no tokens exist anywhere), with provenance; `prepack` builds `dist/` so the package runs under plain Node;
    - the `vX.Y.Z` tag is pushed and the GitHub release notes are written;

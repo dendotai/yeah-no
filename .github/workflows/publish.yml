@@ -1,7 +1,7 @@
 # Releases @den-ai/yeah-no from main. semantic-release computes the version from the commits since the last release tag (fix -> patch, feat -> minor, a `!` after the type or a BREAKING CHANGE footer -> major), pushes the tag, writes GitHub release notes, and publishes to npm — or exits without releasing when nothing releasable landed.
 # package.json stays at 0.0.0 on purpose: the real version lives in git tags and on npm, so no release commits ever land on main.
 # Auth is trusted publishing (OIDC): npmjs.com trusts this exact workflow file in this repo, so no token or secret exists anywhere. Provenance is automatic.
-# The publish job waits for the gate `checks`, which runs no check again: it reads every check that ran on the release PR's head and passes only when all of them passed (scripts/wait-for-release-checks.sh).
+# The publish job waits for the gate `checks`, which runs no check again: it reads the checks that ran on the release PR's head and passes only when they passed (scripts/wait-for-release-checks.sh).
 name: Publish
 
 on:
@@ -13,21 +13,24 @@ concurrency:
   group: publish
   cancel-in-progress: false
 
-permissions:
-  contents: write # semantic-release pushes tags and creates GitHub releases
-  id-token: write # OIDC token for npm trusted publishing
-  pull-requests: write # the retitle step edits the merged PR's title
+defaults:
+  run:
+    shell: bash
+
+permissions: {}
 
 jobs:
   checks:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
+      actions: read # which workflow each check belongs to
       checks: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 2 # the merge commit and both its parents
       - run: scripts/wait-for-release-checks.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"
         env:
@@ -37,9 +40,14 @@ jobs:
     needs: checks
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: write # semantic-release pushes tags and creates GitHub releases
+      id-token: write # OIDC token for npm trusted publishing
+      pull-requests: write # the retitle step edits the merged PR's title
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # semantic-release reads the full tag + commit history
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       # No package runs a script of its own here, because this job can publish to npm and write to the repo.
@@ -51,7 +59,7 @@ jobs:
         with:
           node-version-file: .node-version
           registry-url: https://registry.npmjs.org
-      # .github/package.json pins semantic-release, and the `semantic-release-dry-run` job in ci.yml runs it on the PR that bumps it. OIDC publish needs >= 25.
+      # .github/package.json pins semantic-release, and the `semantic-release-dry-run` job in ci.yml runs it on the PR that bumps it. OIDC publish needs >= 25. It pushes the tag to an address that holds GITHUB_TOKEN, so the checkout keeps no login.
       - run: .github/node_modules/.bin/semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

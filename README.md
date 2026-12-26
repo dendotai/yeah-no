@@ -131,7 +131,7 @@ Node 22 or later, or Bun. ESM only, with types. No dependencies.
 ## Development
 
 - `bun run test`: runs every test, the prompt tests in a pseudo-terminal on Node and on Bun included, and fails on code no test runs ([checks/tests/README.md](checks/tests/README.md)); `bunx vitest run tests/confirm.test.ts` runs one file.
-- `bun run lint`: checks formatting and lint rules with Biome, and fails on a comment wrapped over several lines ([checks/lint/README.md](checks/lint/README.md)).
+- `bun run lint`: checks formatting and lint rules with Biome, fails on a comment wrapped over several lines, and checks the workflow files for security faults with zizmor, which the first run downloads ([checks/lint/README.md](checks/lint/README.md)).
 - `bun run format`: writes the formatting, then joins each wrapped comment onto one line.
 - `bun run typecheck`: type-checks `src`, `tests`, `scripts` and the Vitest config.
 - `bun run build`: writes the published files to `dist/`.

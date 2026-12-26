@@ -13,6 +13,17 @@
   "prConcurrentLimit": 0,
   "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{controls}}}{{{changelogs}}}",
   "minimumReleaseAge": "5 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Each table in tools.toml is a tool downloaded from a GitHub release; maintenance/tools/install-tools.sh builds the download URL from repo and version, so the version is the release tag.",
+      "managerFilePatterns": ["/^tools\\.toml$/"],
+      "matchStrings": [
+        "repo\\s*=\\s*\"(?<depName>[^\"]+)\"\\s*\\nversion\\s*=\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "github-releases"
+    }
+  ],
   "packageRules": [
     {
       "description": "The `check` job runs the built package on Node 22, the floor `engines.node` promises.",

@@ -31,6 +31,14 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 `stack` marks work that brings a change of Stack, the template some of this repo's files come from, into this repo or mirrors a Stack issue. It says what the work is, not its state, so it stays on a closed issue. A product issue carries none.
 
+## The label `blocks-release`
+
+While an issue with `blocks-release` is open, the `release-blockers` workflow fails each PR from `dev` into `main` and names the issue. It is for a change that several PRs bring into `dev`: until the last one, `dev` is in a state that must not reach npm.
+
+The PR that opens such a gap also gives the label to the issue that closes it. That issue's own PR closes it with `Closes #<number>`, which lifts the hold. The check on an open release PR does not run again by itself: run the job again after the issue closed.
+
+The label says what the issue does, not its state, so it stays on a closed issue.
+
 ## Exit convention: labels are stripped on close
 
 Closing an issue is the terminal state. The maintenance workflow removes every live state label (`needs-triage`, `needs-info`, `ready-for-agent`, `tracking`, `in-progress`, `needs-human`, `in-review`) from each closed issue; `wontfix` stays as the closing reason. It runs on every issue close and on manual dispatch, so a missed event self-heals on the next run. Agents never strip these labels themselves.
