@@ -8,6 +8,24 @@ Architecture decisions with non-obvious rationale live in `docs/adr/` — decisi
 
 A gap a change would leave goes to the user as a question: fix it now, open an issue, or accept it. For a gap only a rare case reaches (no ordinary use of the package leads to it), the question recommends accept, because a fix adds code to maintain for a case almost no one reaches. Only an accepted one goes into `docs/limitations.md`, with the reason why it is accepted, because a gap written down with no issue is fixed by no one.
 
+## Code layout
+
+These rules decide how code is grouped into modules and what guards a module's inside; implement, review and an architecture review judge code by them, so their judgements match. See [ADR 0003](docs/adr/0003-code-layout-and-file-names.md).
+
+- A module that fits in one file stays a file; what it does not export is its inside.
+- A module that spans several files is a directory whose `index.ts` is its interface. Outside the directory, a file imports only the directory, never a file inside it.
+- `src/` is such a module, and its `index.ts` is what the published package exports. `tests/` holds the tests of its inside too, so a test there may import a file of `src/`.
+- A directory with no `index.ts` only groups files, and its files are imported one by one: `scripts/`, and the directories in `checks/` and `maintenance/`.
+- An import cycle is fixed at its misplaced edge, in this order: a function that sits in the wrong module moves to the module whose job it does; otherwise the caller that imports both passes it into the lower-level module; otherwise the module splits along its two concerns.
+- A test that a test at the interface already covers is deleted.
+- An export added to an `index.ts` only so a test can reach it is a fault: the test imports the inner file.
+
+Lint fails on an import cycle, and on an import past the `index.ts` of a directory that `biome.json` names. A new directory with an `index.ts` gets its name there in the same change (`checks/lint/README.md`, "Imports").
+
+## File names
+
+Every TypeScript and JavaScript file is kebab-case, `latin-letter.ts`, and lint fails on another form (`checks/lint/README.md`, "File names"). Its test has the same name, `latin-letter.test.ts`, and a file a script writes ends in `.generated.ts`. Lint does not see the name of a directory. A rename that changes only capitals is a `git mv`, because a Mac does not see it as a change.
+
 ## Comments
 
 A comment earns its place by adding something the code can't say itself — a _why_, a non-obvious constraint, a deliberate divergence. Before writing one, check whether it just restates the code or names what a type/identifier already makes clear; if so, the code reads better without it.

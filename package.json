@@ -83,7 +83,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "prepack": "bun run build",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "format": "biome format --write .",
     "test": "vitest run --coverage",
     "generate-tables": "bun scripts/generate-tables.ts",
