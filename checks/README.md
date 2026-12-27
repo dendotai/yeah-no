@@ -16,7 +16,7 @@ A warning in a unit test is excused in `expectedWarnings` of `vitest.config.ts` 
 
 This table is the one map of every check and the moment it runs. A PR that adds a check or moves one changes its row here.
 
-During the work, Claude runs the new tests and the tests the change can reach; no tool enforces it. After that, each check runs at the earliest moment its time allows: a git hook takes a check that runs in seconds, and CI takes the others.
+During the work, Claude runs the new tests and the tests the change can reach; no tool enforces it. After that, each check runs at the earliest moment its time allows: a git hook takes a check that runs in seconds, and CI takes the others. A push skips the checks that exactly this code already passed ([githooks/README.md](githooks/README.md)).
 
 | Check                                                                      | Git hook     | Claude, before `gh pr create` | PR into `dev`                                  | After the merge to `dev` | PR into `main` | Set in                                                                                                              |
 | -------------------------------------------------------------------------- | ------------ | ----------------------------- | ---------------------------------------------- | ------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------- |
